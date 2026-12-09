@@ -5,7 +5,7 @@
 Demos de proyectos de Jonathan Uriel Paredes Martínez. Cada ficha enlaza al código fuente y describe qué se puede probar en el navegador.
 
 - CNC Basic, Pastelería POS y PARK / 10 incluyen la interfaz web de sus repositorios.
-- Hidroponía usa el dashboard React compilado con lecturas y control de bomba simulados.
+- Hidroponía incluye el panel React con lecturas simuladas y una demo web de HidroSync con el chat de HydroBot.
 - SchoolHub muestra el registro de alumnos con datos ficticios guardados en el navegador.
 - MQTT simula la publicación por tópicos. GNU Make reproduce una ejecución capturada. Docker muestra las salidas de sus dos programas.
 

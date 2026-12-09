@@ -19,6 +19,7 @@ function Add-DemoNotice($slug, $notice) {
     Set-Content -LiteralPath $path -Value $html.TrimEnd() -Encoding utf8
 }
 
+Stage-App 'Proyecto_IoT/demo-app' 'hidrosync' @('index.html', 'styles.css', 'app.js')
 Stage-App 'prototipo_cnc/gui' 'cnc' @('index.html', 'styles.css', 'qwebchannel.js', 'visualizer.js', 'app.js')
 Stage-App 'pasteleria_pos/android/app/src/main/assets/web' 'pos' @('index.html', 'css', 'js')
 Stage-App 'proyecto_estacionamiento/cliente-app' 'parking' @('*.js', 'index.html', 'styles.css')
@@ -28,6 +29,7 @@ Set-Content -LiteralPath $parkingIndex -Value $parkingHtml.TrimEnd() -Encoding u
 
 New-Item -ItemType Directory -Force -Path (Join-Path $site 'hidroponia') | Out-Null
 Copy-Item -Path (Join-Path $workspace 'Proyecto_IoT/dashboard/dist/*') -Destination (Join-Path $site 'hidroponia') -Recurse -Force
+Add-DemoNotice 'hidroponia' 'Demo local · <a href="../hidrosync/" style="color:#a7edff">Probar HydroBot</a>'
 Add-DemoNotice 'cnc' 'Simulador virtual'
 Add-DemoNotice 'pos' 'Demo local · PIN de cajero 0000'
 Add-DemoNotice 'parking' 'Demo local · datos y pagos simulados'

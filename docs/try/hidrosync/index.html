@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Demo web del chat con contexto de sensores de HidroSync.">
+  <title>HidroSync · HydroBot</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main class="showcase">
+    <section class="overview" aria-labelledby="app-name">
+      <a class="back" href="../../">← Portafolio</a>
+      <h1 id="app-name">HidroSync</h1>
+      <p class="intro">Consulta el estado de tu huerto con HydroBot, el asistente de la app Android.</p>
+      <p class="demo-note">Demo web con respuestas de ejemplo y lecturas simuladas.</p>
+      <div class="context">
+        <label for="scenario">Escenario del huerto</label>
+        <select id="scenario">
+          <option value="normal">Operación normal</option>
+          <option value="lowWater">Nivel de agua bajo</option>
+        </select>
+        <dl class="readings" aria-live="polite">
+          <div><dt>Temperatura</dt><dd id="temperature">23,4 °C</dd></div>
+          <div><dt>Humedad</dt><dd id="humidity">61 %</dd></div>
+          <div><dt>Nivel de agua</dt><dd id="water">22 cm</dd></div>
+          <div><dt>Bomba</dt><dd id="pump">Encendida</dd></div>
+        </dl>
+      </div>
+      <nav class="links" aria-label="Proyecto">
+        <a href="../hidroponia/">Ver panel de sensores</a>
+        <a href="https://github.com/sdk334/Proyecto_IoT">Ver código en GitHub</a>
+      </nav>
+    </section>
+
+    <section class="app" aria-labelledby="chat-title">
+      <header class="app-header">
+        <div class="bot-icon" aria-hidden="true">H</div>
+        <div><h2 id="chat-title">HydroBot</h2><p>Asistente de hidroponía</p></div>
+        <span class="mode">Demo</span>
+      </header>
+      <div class="messages" id="messages" role="log" aria-label="Conversación con HydroBot" tabindex="0">
+        <div class="message bot"><strong>HydroBot</strong><p>¡Hola! Puedo ayudarte a interpretar las lecturas de tu huerto. ¿Qué quieres consultar?</p></div>
+      </div>
+      <div class="suggestions">
+        <h3>Preguntas rápidas</h3>
+        <div class="chips">
+          <button type="button">¿Cómo está el tanque?</button>
+          <button type="button">¿La temperatura es adecuada?</button>
+          <button type="button">¿La bomba está encendida?</button>
+          <button type="button">¿Qué pH debo revisar?</button>
+        </div>
+      </div>
+      <form class="composer" id="composer">
+        <label class="visually-hidden" for="question">Pregunta para HydroBot</label>
+        <input id="question" name="question" placeholder="Escribe tu pregunta…" maxlength="240" autocomplete="off" required>
+        <button type="submit">Enviar</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
