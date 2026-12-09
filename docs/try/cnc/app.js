@@ -4098,16 +4098,35 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  elementos.botonCargarDemo.addEventListener('click', () => {
-    if (estado.enEjecucion) {
-      imprimirEnConsola('c-error', '[ARCHIVO] Detenga el programa antes de cargar otro archivo.');
-      return;
-    }
+  function cargarProgramaGcode(nombre, lineas) {
     estado.pilaDeshacerGcode.length = 0;
     estado.lineasSeleccionadas.clear();
     estado.indiceLineaEnEdicion = -1;
     estado.ultimoIndiceSeleccionado = null;
-    estado.lineasPrograma = [
+    estado.lineasPrograma = lineas;
+    estado.nombreArchivoCargado = nombre;
+    estado.indiceLineaActiva = 0;
+    document.getElementById('lbl-loaded-filename').textContent = nombre;
+    renderizarListaCodigoG();
+    estado.segundosEstimadosBase = estimarSegundosBaseDesdeLineas(lineas);
+    actualizarMetricasTelemetria();
+    actualizarTiempoEstimado();
+    window.visualizadorCNC?.ajustarVistaAPieza();
+    if (window.puenteCNC) {
+      window.puenteCNC.analizarGcode(lineas.map(linea => linea.texto).join('\n'));
+    }
+    imprimirEnConsola('c-info', `[ARCHIVO] Archivo ${nombre} cargado con ${lineas.length} líneas.`);
+  }
+
+  function puedeCargarPrograma() {
+    if (!estado.enEjecucion) return true;
+    imprimirEnConsola('c-error', '[ARCHIVO] Detenga el programa antes de cargar otro archivo.');
+    return false;
+  }
+
+  elementos.botonCargarDemo.addEventListener('click', () => {
+    if (!puedeCargarPrograma()) return;
+    const lineas = [
       { texto: '; SmartCAD DXF -> G-code (MVP)  mode=laser units=mm' },
       { texto: 'G21' },
       { texto: 'G90' },
@@ -4308,61 +4327,24 @@ document.addEventListener('DOMContentLoaded', () => {
       { texto: 'G0 X0 Y0' },
       { texto: 'M2' }
     ];
-    estado.nombreArchivoCargado = 'corte laser.nc';
-    const lblNombre = document.getElementById('lbl-loaded-filename');
-    if (lblNombre) lblNombre.textContent = 'corte laser.nc';
-    estado.indiceLineaActiva = 0;
-    renderizarListaCodigoG();
-    estado.segundosEstimadosBase = estimarSegundosBaseDesdeLineas(estado.lineasPrograma);
-    actualizarMetricasTelemetria();
-    actualizarTiempoEstimado();
-    const texto = estado.lineasPrograma.map(l => l.texto).join('\n');
-    if (window.visualizadorCNC) {
-      window.visualizadorCNC.ajustarVistaAPieza();
-    }
-    if (window.puenteCNC) window.puenteCNC.analizarGcode(texto);
-    imprimirEnConsola('c-info', `[ARCHIVO] Archivo de demostración ${estado.nombreArchivoCargado} cargado.`);
+    cargarProgramaGcode('corte laser.nc', lineas);
   });
 
   function cargarArchivoGcode(archivo) {
-    if (!archivo) return;
-    if (estado.enEjecucion) {
-      imprimirEnConsola('c-error', '[ARCHIVO] Detenga el programa antes de cargar otro archivo.');
-      return;
-    }
+    if (!archivo || !puedeCargarPrograma()) return;
     const lector = new FileReader();
     lector.onerror = () => imprimirEnConsola('c-error', `[ARCHIVO] No se pudo leer ${archivo.name}. Se conserva el programa anterior.`);
-    lector.onload = (ev) => {
-      const contenidoTexto = ev.target.result;
-      const lineas = contenidoTexto.split('\n')
-        .map(l => l.trim())
-        .filter(l => l.length > 0)
+    lector.onload = () => {
+      if (!puedeCargarPrograma()) return;
+      const lineas = lector.result.split('\n')
+        .map(linea => linea.trim())
+        .filter(Boolean)
         .map(texto => ({ texto }));
       if (!lineas.length) {
-        imprimirEnConsola('c-error', `[ARCHIVO] ${archivo.name} está vacío. No se cargó; se conserva el programa anterior.`);
+        imprimirEnConsola('c-error', `[ARCHIVO] ${archivo.name} está vacío. Se conserva el programa anterior.`);
         return;
       }
-      if (lineas.length > 0) {
-        // Liberar las referencias del archivo anterior al abrir otro programa.
-        estado.pilaDeshacerGcode.length = 0;
-        estado.lineasSeleccionadas.clear();
-        estado.indiceLineaEnEdicion = -1;
-        estado.ultimoIndiceSeleccionado = null;
-        estado.lineasPrograma = lineas;
-        estado.nombreArchivoCargado = archivo.name;
-        estado.indiceLineaActiva = 0;
-        document.getElementById('lbl-loaded-filename').textContent = archivo.name;
-        renderizarListaCodigoG();
-        estado.segundosEstimadosBase = estimarSegundosBaseDesdeLineas(lineas);
-        actualizarMetricasTelemetria();
-        actualizarTiempoEstimado();
-        const textoCompleto = lineas.map(l => l.texto).join('\n');
-        if (window.visualizadorCNC) {
-          window.visualizadorCNC.ajustarVistaAPieza();
-        }
-        if (window.puenteCNC) window.puenteCNC.analizarGcode(textoCompleto);
-        imprimirEnConsola('c-info', `[ARCHIVO] Archivo ${archivo.name} cargado con ${lineas.length} líneas.`);
-      }
+      cargarProgramaGcode(archivo.name, lineas);
     };
     lector.readAsText(archivo);
   }
@@ -6008,4 +5990,3 @@ document.addEventListener('DOMContentLoaded', () => {
   // Inicializar puente PyQt6
   inicializarPuentePyQt();
 });
-
