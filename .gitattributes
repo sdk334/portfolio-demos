@@ -1,0 +1,3 @@
+/docs/try/** -whitespace
+/docs/docker/captura.ppm -whitespace
+*.sh text eol=lf

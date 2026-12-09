@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sistema POS — Pastelería & Repostería</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <link rel="stylesheet" href="css/componentes.css">
+</head>
+
+<body>
+
+    <!-- 0. PANTALLA DE BLOQUEO Y ACTIVACIÓN DE LICENCIA (HARDWARE FINGERPRINT) -->
+    <div id="pantalla-activacion" class="pantalla oculto pantalla-bloqueo-licencia">
+        <div class="tarjeta-activacion-app">
+            <div class="icono-pollo-activacion icono-pasteleria-activacion">🎂</div>
+            <h1 class="titulo-activacion">Activación Requerida</h1>
+            <p class="subtitulo-activacion">
+                El sistema POS se encuentra bloqueado. Para comenzar a registrar ventas de pastelería, active esta tableta con su
+                código de licencia.
+            </p>
+
+            <!-- Bloque del Hardware Fingerprint -->
+            <div class="caja-hwid-app">
+                <span class="label-hwid">ID DE HARDWARE DE ESTE DISPOSITIVO:</span>
+                <div class="fila-hwid">
+                    <span id="lbl-app-hwid" class="txt-hwid">RPOS-0000-0000-0000-0000</span>
+                    <button type="button" id="btn-copiar-app-hwid" class="btn-chip-copiar" onclick="copiarHwidApp()">
+                        📋 Copiar ID
+                    </button>
+                </div>
+                <p class="nota-hwid">Envíe este ID a su proveedor para generar su clave de activación.</p>
+            </div>
+
+            <!-- Entrada de Código de Activación -->
+            <div class="campo-activacion-app">
+                <label for="txt-clave-activacion">Código de Activación:</label>
+                <div class="input-con-boton-app">
+                    <input type="text" id="txt-clave-activacion" class="input-clave-app"
+                        placeholder="RPOS-PERM-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+                    <button type="button" class="btn-pegar-app" onclick="pegarClaveActivacionApp()">
+                        📥 Pegar
+                    </button>
+                </div>
+            </div>
+
+            <div id="mensaje-error-activacion" class="mensaje-alerta-activacion oculto"></div>
+
+            <div class="acciones-activacion-app">
+                <button type="button" class="btn-activar-app" id="btn-activar-app" onclick="activarLicenciaDesdeApp()">
+                    <span>🔓</span> Activar Sistema
+                </button>
+            </div>
+
+            <div class="pie-activacion-app">
+                <span>¿Preguntas o renovación?</span>
+                <a>
+                    Mande un mensaje por Whatsapp al 5573967832
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. PANTALLA DE ACCESO POR PIN CIEGO (60% IZQUIERDA LOGO / 40% DERECHA MATRIZ NÚMEROS) -->
+    <div id="pantalla-acceso" class="pantalla activa pantalla-split">
+
+        <!-- Columna Izquierda 60%: Identidad y Logo de la Pastelería -->
+        <div class="acceso-branding-60">
+            <div class="logo-pollo-contenedor logo-pasteleria-contenedor" id="contenedor-logo-login">
+                <span class="icono-pollo-gigante icono-pasteleria-gigante" id="icono-pollo-login">🎂</span>
+                <img id="img-logo-login" class="img-logo-personalizado oculto" alt="Logo de la Pastelería">
+            </div>
+            <h1 class="titulo-polleria titulo-pasteleria" id="login-titulo-negocio">PASTELERÍA POS</h1>
+            <p class="lema-polleria lema-pasteleria">Punto de Venta Especializado · Repostería, Panadería & Cafetería</p>
+            <div class="placa-sistema">SISTEMA DE PUNTO DE VENTA Y CAJA</div>
+            <div class="ayuda-pin-demo">
+
+            </div>
+        </div>
+
+        <!-- Columna Derecha 40%: Matriz de Números y Entrada de PIN -->
+        <div class="acceso-teclado-40">
+            <div class="teclado-panel-caja">
+                <h2>Acceso al Sistema</h2>
+                <p class="subtitulo-pin">Digite su PIN de 4 dígitos</p>
+
+                <!-- Indicador visual de 4 dígitos grandes -->
+                <div class="indicador-pin" id="indicador-pin">
+                    <span class="punto-pin"></span>
+                    <span class="punto-pin"></span>
+                    <span class="punto-pin"></span>
+                    <span class="punto-pin"></span>
+                </div>
+
+                <div id="mensaje-error-pin" class="mensaje-alerta oculto"></div>
+                <div id="contador-bloqueo" class="mensaje-bloqueo oculto"></div>
+
+                <!-- Teclado numérico táctil grande (RNF-05) -->
+                <div class="teclado-pin">
+                    <button class="btn-num" data-digito="1">1</button>
+                    <button class="btn-num" data-digito="2">2</button>
+                    <button class="btn-num" data-digito="3">3</button>
+                    <button class="btn-num" data-digito="4">4</button>
+                    <button class="btn-num" data-digito="5">5</button>
+                    <button class="btn-num" data-digito="6">6</button>
+                    <button class="btn-num" data-digito="7">7</button>
+                    <button class="btn-num" data-digito="8">8</button>
+                    <button class="btn-num" data-digito="9">9</button>
+                    <button class="btn-accion btn-limpiar" id="btn-limpiar-pin">C</button>
+                    <button class="btn-num" data-digito="0">0</button>
+                    <button class="btn-accion btn-borrar" id="btn-borrar-pin">⌫</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. PANTALLA PRINCIPAL DEL SISTEMA POS -->
+    <div id="pantalla-principal" class="pantalla oculto">
+
+        <!-- Barra de navegación superior con espacio definido -->
+        <header class="barra-superior">
+            <!-- Estado de turno únicamente (Verde: Abierto / Rojo: Cerrado, Clic para Abrir Turno) -->
+            <div class="contenedor-turno-superior">
+                <div class="insignia-turno turno-cerrado" id="insignia-turno" onclick="alPulsarInsigniaTurno()"
+                    title="Estado de turno — Clic para abrir o ver turno" style="cursor: pointer;">
+                    <span class="punto-estado"></span>
+                    <span class="texto-estado" id="lbl-estado-turno">TURNO CERRADO</span>
+                </div>
+            </div>
+
+            <!-- Navegación con botones definidos, separados y ordenados -->
+            <nav class="acciones-navegacion" id="nav-acciones">
+                <button type="button" class="btn-nav activo" id="nav-btn-ventas" onclick="navegarA('ventas')">
+                    <span class="icono-nav"></span>
+                    <span class="texto-nav">Mostrador</span>
+                </button>
+                <button type="button" class="btn-nav" id="nav-btn-pedidos" onclick="navegarA('pedidos')">
+                    <span class="icono-nav"></span>
+                    <span class="texto-nav">🎂 Pedidos</span>
+                </button>
+                <button type="button" class="btn-nav" id="nav-btn-corte" onclick="navegarA('corte')">
+                    <span class="icono-nav"></span>
+                    <span class="texto-nav">Corte</span>
+                </button>
+                <!-- Menús exclusivos Administrador (RF-36) -->
+                <button type="button" class="btn-nav admin-only" id="nav-btn-catalogo" onclick="navegarA('catalogo')">
+                    <span class="icono-nav"></span>
+                    <span class="texto-nav">Catálogo</span>
+                </button>
+                <button type="button" class="btn-nav admin-only" id="nav-btn-usuarios" onclick="navegarA('usuarios')">
+                    <span class="icono-nav"></span>
+                    <span class="texto-nav">Usuarios</span>
+                </button>
+                <button type="button" class="btn-nav admin-only" id="nav-btn-config"
+                    onclick="navegarA('configuracion')">
+                    <span class="icono-nav"></span>
+                    <span class="texto-nav">Ajustes</span>
+                </button>
+            </nav>
+
+            <div class="usuario-sesion">
+                <div class="datos-cajero">
+                    <span class="nombre-usuario" id="lbl-nombre-usuario">--</span>
+                    <span class="rol-usuario" id="lbl-rol-usuario">--</span>
+                </div>
+                <button type="button" class="btn-bloquear" onclick="solicitarSalirSesion()"
+                    title="Bloquear o salir de la sesión">
+                    <span>🔒</span> Salir
+                </button>
+            </div>
+        </header>
+
+        <!-- Contenedor dinámico de vistas -->
+        <main class="contenedor-vistas">
+
+            <!-- VISTA A: MOSTRADOR / COBRO CON BOTONES GRANDES (RF-04, RF-06 a RF-15) -->
+            <section id="vista-ventas" class="seccion-vista activa">
+
+                <!-- Banner de Alerta Crítica si el Turno de Caja excede 24 horas abierto -->
+                <div id="banner-alerta-turno-24h" class="banner-alerta-turno-24h oculto">
+                    <span class="icono-alerta-24h">⚠️</span>
+                    <div class="contenido-alerta-24h">
+                        <strong>TURNO DE CAJA CON MÁS DE 24 HORAS ABIERTO</strong>
+                        <span id="txt-detalle-alerta-24h">Es obligatorio realizar el corte y cierre de caja para poder
+                            recibir y cobrar nuevas órdenes.</span>
+                    </div>
+                    <button type="button" class="btn-alerta-cerrar-turno admin-only" onclick="solicitarCierreTurno()">
+                        <span>🧾</span> Realizar Corte Ahora
+                    </button>
+                </div>
+
+                <!-- Columna Izquierda / Centro: Catálogo táctil con botones grandes -->
+                <div class="area-catalogo">
+                    <!-- Selector de categorías de gran formato -->
+                    <div class="pestañas-categorias" id="barra-categorias">
+                        <button class="cat-pill activa" data-cat="TODOS">Todos</button>
+                        <button class="cat-pill" data-cat="Pasteles">Pasteles</button>
+                        <button class="cat-pill" data-cat="Rebanadas">Rebanadas</button>
+                        <button class="cat-pill" data-cat="Tartas y Pays">Tartas y Pays</button>
+                        <button class="cat-pill" data-cat="Postres">Postres</button>
+                        <button class="cat-pill" data-cat="Panadería">Panadería</button>
+                        <button class="cat-pill" data-cat="Cafetería">Cafetería</button>
+                    </div>
+
+                    <!-- Cuadrícula de botones táctiles grandes -->
+                    <div class="cuadricula-productos" id="cuadricula-productos">
+                        <!-- Generado dinámicamente con JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Carrito de venta y total -->
+                <aside class="area-carrito">
+                    <div class="cabecera-carrito">
+                        <h2 class="titulo-orden">Orden en curso</h2>
+                        <button type="button" class="btn-vaciar-carrito" onclick="vaciarCarrito()"
+                            title="Eliminar orden completa" aria-label="Eliminar orden">
+                            <svg class="icono-basura-rojo" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                                stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="3 6 5 6 21 6"></polyline>
+                                <path
+                                    d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2">
+                                </path>
+                                <line x1="10" y1="11" x2="10" y2="17"></line>
+                                <line x1="14" y1="11" x2="14" y2="17"></line>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="lista-items-carrito" id="lista-carrito">
+                        <div class="carrito-vacio">Toca un producto para agregarlo al carrito</div>
+                    </div>
+
+                    <div class="pie-carrito">
+                        <span id="resumen-cant-articulos" style="display: none;">0</span>
+                        <span id="resumen-total-carrito" style="display: none;">$0.00</span>
+                        <button class="btn-cobro-grande" id="btn-cobrar" onclick="abrirModalCobro()" disabled>
+                            COBRAR <span id="btn-cobrar-total">$0.00</span>
+                        </button>
+                    </div>
+                </aside>
+            </section>
+
+            <!-- VISTA PEDIDOS Y APARTADOS (PASTELERÍA) -->
+            <section id="vista-pedidos" class="seccion-vista oculto">
+                <div class="panel-pedidos-contenedor">
+                    <div class="panel-cabecera-pedidos">
+                        <div class="titulo-pedidos-bloque">
+                            <h2>🎂 Pedidos y Encargos de Pastelería</h2>
+                            <p class="subtitulo-pedidos">Control de apartados, anticipos, dedicatorias y liquidaciones al recoger</p>
+                        </div>
+                        <div class="acciones-pedidos-cabecera">
+                            <div class="buscador-pedidos-caja">
+                                <span class="icono-lupa">🔍</span>
+                                <input type="text" id="txt-buscar-pedidos" class="input-buscar-pedidos" placeholder="Buscar cliente, teléfono o #folio..." oninput="filtrarPedidos()">
+                                <button type="button" class="btn-limpiar-busqueda" onclick="limpiarBusquedaPedidos()" title="Limpiar búsqueda">✕</button>
+                            </div>
+                            <button type="button" class="btn-nuevo-encargo" onclick="navegarA('ventas')">
+                                <span>➕</span> Nuevo Encargo en Mostrador
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filtros Rápidos de Pedidos -->
+                    <div class="filtros-pedidos-barra" id="filtros-pedidos-barra">
+                        <button type="button" class="filtro-pedido-pill activa" data-filtro="HOY" onclick="cambiarFiltroPedidos('HOY')">
+                            <span>🎂</span> Para Hoy <span class="contador-filtro" id="badge-cant-hoy">0</span>
+                        </button>
+                        <button type="button" class="filtro-pedido-pill" data-filtro="PENDIENTES" onclick="cambiarFiltroPedidos('PENDIENTES')">
+                            <span>⏳</span> Con Saldo Pendiente <span class="contador-filtro" id="badge-cant-pendientes">0</span>
+                        </button>
+                        <button type="button" class="filtro-pedido-pill" data-filtro="LISTOS" onclick="cambiarFiltroPedidos('LISTOS')">
+                            <span>✨</span> Listos en Vitrina
+                        </button>
+                        <button type="button" class="filtro-pedido-pill" data-filtro="LIQUIDADOS" onclick="cambiarFiltroPedidos('LIQUIDADOS')">
+                            <span>💰</span> Liquidados
+                        </button>
+                        <button type="button" class="filtro-pedido-pill" data-filtro="ENTREGADOS" onclick="cambiarFiltroPedidos('ENTREGADOS')">
+                            <span>✅</span> Entregados
+                        </button>
+                        <button type="button" class="filtro-pedido-pill" data-filtro="TODOS" onclick="cambiarFiltroPedidos('TODOS')">
+                            <span>📋</span> Todos
+                        </button>
+                    </div>
+
+                    <!-- Grid de Tarjetas de Pedidos -->
+                    <div class="contenedor-tarjetas-pedidos" id="grid-tarjetas-pedidos">
+                        <!-- Generado dinámicamente con JavaScript -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA B: TURNO Y CORTE DE CAJA (CON BOTONES DE GASTO Y CIERRE INCORPORADOS) -->
+            <section id="vista-corte" class="seccion-vista oculto">
+                <div class="panel-admin">
+
+                    <!-- Panel exclusivo Administrador: Auditoría completa y diferencias (RF-22 a RF-26) -->
+                    <div id="seccion-corte-admin" class="admin-only-bloque">
+                        <div class="panel-cabecera">
+                            <div>
+                                <h2>Auditoría y Cortes de Caja</h2>
+                                <p class="subtitulo-vista-admin">Consulte el arqueo de efectivo, balance y desglose por
+                                    día</p>
+                            </div>
+                            <div class="acciones-panel">
+                                <!-- Navegador de Cortes por Día (Ancho fijo estable con botones laterales y Hoy) -->
+                                <div class="control-navegador-fechas" id="control-navegador-fechas">
+                                    <button type="button" class="btn-nav-fecha" id="btn-corte-dia-ant"
+                                        onclick="navegarDiaCorte(-1)" title="Ver día anterior">◀</button>
+                                    <div class="indicador-fecha-corte" id="btn-corte-selector-fecha"
+                                        onclick="abrirCalendarioCorte()"
+                                        title="Tocar para seleccionar fecha en calendario">
+                                        <span class="icono-cal-corte">📅</span>
+                                        <span id="lbl-fecha-corte-texto">Hoy</span>
+                                        <input type="date" id="input-corte-fecha-oculta"
+                                            class="input-corte-fecha-oculta"
+                                            onchange="alSeleccionarFechaCorteManual(this.value)">
+                                    </div>
+                                    <button type="button" class="btn-nav-fecha" id="btn-corte-dia-sig"
+                                        onclick="navegarDiaCorte(1)" title="Ver día siguiente" disabled>▶</button>
+                                    <button type="button" class="btn-nav-hoy" id="btn-corte-ir-hoy"
+                                        onclick="irAHoyCorte()" title="Regresar al día de hoy" disabled>Hoy</button>
+                                </div>
+                                <button class="btn-accion-dorado" onclick="visualizarReportePdfCorteActual()">📄 Ver
+                                    Reporte</button>
+                                <button class="btn-accion-verde" onclick="imprimirCorteActual()">🖨️ Imprimir
+                                    Reporte</button>
+                            </div>
+                        </div>
+
+                        <!-- BANNER DE TURNO ACTIVO Y TIEMPO TRANSCURRIDO EN CORTE -->
+                        <div id="corte-banner-turno-activo" class="corte-banner-turno-activo">
+                            <div class="info-turno-activo-corte">
+                                <span class="icono-reloj-turno" id="icono-corte-turno-reloj">⏱️</span>
+                                <div class="detalles-reloj-turno">
+                                    <div class="fila-titulo-turno-corte">
+                                        <strong id="lbl-corte-turno-titulo">Turno de Caja Activo</strong>
+                                        <span id="badge-corte-turno-duracion" class="badge-duracion-turno">Lleva:
+                                            --</span>
+                                    </div>
+                                    <span class="subtexto-turno-corte" id="lbl-corte-turno-subtexto">Cajero: -- •
+                                        Apertura: --</span>
+                                </div>
+                            </div>
+                            <div class="acciones-turno-activo-corte" id="acciones-corte-turno-activo">
+                                <button type="button" class="btn-corte-banner-gasto" id="btn-corte-gasto"
+                                    onclick="abrirModalGasto()" title="Registrar un nuevo gasto de caja">
+                                    <span class="icono-gasto">💸</span>
+                                    <span>Registrar Gasto</span>
+                                </button>
+                                <button type="button" class="btn-corte-turno-cerrar" id="btn-corte-banner-cierre"
+                                    onclick="solicitarCierreTurno()">
+                                    <span>🧾</span> Realizar Corte
+                                </button>
+                            </div>
+                        </div>
+
+
+                        <!-- DOS PANELES FINANCIEROS CLAROS Y ESTRUCTURADOS -->
+                        <div class="paneles-resumen-corte" id="metricas-corte">
+
+                            <!-- PANEL 1: ARQUEO DE EFECTIVO EN CAJA (EL NÚCLEO DEL CORTE) -->
+                            <div class="tarjeta-corte-panel tarjeta-corte-efectivo">
+                                <div class="corte-panel-cabecera">
+                                    <span class="corte-panel-icono">💵</span>
+                                    <div>
+                                        <h3>Efectivo Físico en Cajón</h3>
+                                        <p>Arqueo y balance de caja del turno</p>
+                                    </div>
+                                </div>
+
+                                <!-- Métrica Principal: Efectivo Esperado -->
+                                <div class="corte-hero-bloque">
+                                    <span class="corte-hero-etiqueta">EFECTIVO ESPERADO EN CAJA</span>
+                                    <div class="corte-hero-valor-caja">
+                                        <span class="metrica-valor hero-dinero" id="corte-esperado">$0.00</span>
+                                    </div>
+                                </div>
+
+                                <!-- Desglose de Fórmula: Fondo + Ventas Efvo - Gastos -->
+                                <div class="corte-desglose-caja">
+                                    <div class="corte-fila-desglose">
+                                        <span class="corte-concepto">🏁 Fondo Inicial de Apertura:</span>
+                                        <span class="corte-monto" id="corte-apertura">$0.00</span>
+                                    </div>
+                                    <div class="corte-fila-desglose">
+                                        <span class="corte-concepto">➕ Ventas Cobradas en Efectivo:</span>
+                                        <span class="corte-monto texto-verde" id="corte-ventas-efectivo">+$0.00</span>
+                                    </div>
+                                    <div class="corte-fila-desglose">
+                                        <span class="corte-concepto">➖ Salidas y Gastos en Efectivo:</span>
+                                        <span class="corte-monto texto-rojo" id="corte-gastos">-$0.00</span>
+                                    </div>
+                                </div>
+
+                                <!-- Barra de Cuadre Final: Contado vs Esperado -->
+                                <div class="cuadre-status-strip">
+                                    <div class="cuadre-col-info">
+                                        <span class="cuadre-subetiqueta">EFECTIVO CONTADO:</span>
+                                        <span class="cuadre-valor-contado" id="corte-contado">$0.00</span>
+                                    </div>
+                                    <div class="cuadre-col-info alinear-derecha"
+                                        style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
+                                        <div>
+                                            <span class="cuadre-subetiqueta">ESTADO DEL CUADRE:</span>
+                                            <span class="metrica-valor badge-diferencia"
+                                                id="corte-diferencia">$0.00</span>
+                                        </div>
+                                        <button type="button" id="btn-ajustar-corte"
+                                            class="btn-ajustar-corte admin-only" onclick="abrirModalEditarCorteActual()"
+                                            title="Corregir fondo de apertura o efectivo contado">
+                                            ✏️ Ajustar Corte
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PANEL 2: VENTAS TOTALES Y DESGLOSE POR MÉTODO -->
+                            <div class="tarjeta-corte-panel tarjeta-corte-ventas">
+                                <div class="corte-panel-cabecera">
+                                    <span class="corte-panel-icono">📊</span>
+                                    <div>
+                                        <h3>Ventas Totales del Turno</h3>
+                                        <p>Ingresos consolidados por método de pago</p>
+                                    </div>
+                                </div>
+
+                                <!-- Métrica Principal: Total Vendido Global -->
+                                <div class="corte-hero-bloque">
+                                    <span class="corte-hero-etiqueta">TOTAL VENDIDO (TODOS LOS MÉTODOS)</span>
+                                    <div class="corte-hero-valor-caja">
+                                        <span class="metrica-valor hero-dinero dorado"
+                                            id="corte-ventas-totales">$0.00</span>
+                                    </div>
+                                </div>
+
+                                <!-- Desglose por Método de Pago -->
+                                <div class="corte-desglose-caja">
+                                    <div class="corte-fila-desglose">
+                                        <span class="corte-concepto">💵 Efectivo:</span>
+                                        <span class="corte-monto" id="corte-desglose-efectivo">$0.00</span>
+                                    </div>
+                                    <div class="corte-fila-desglose">
+                                        <span class="corte-concepto">💳 Tarjeta Bancaria:</span>
+                                        <span class="corte-monto" id="corte-ventas-tarjeta">$0.00</span>
+                                    </div>
+                                    <div class="corte-fila-desglose">
+                                        <span class="corte-concepto">📱 Transferencia SPEI:</span>
+                                        <span class="corte-monto" id="corte-ventas-transf">$0.00</span>
+                                    </div>
+                                </div>
+
+                                <!-- Pie Informativo de Resumen -->
+                                <div class="cuadre-status-strip strip-ventas">
+                                    <span class="corte-concepto-movs" id="corte-resumen-movimientos">Resumen de
+                                        operaciones del turno</span>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- PESTAÑAS SEGMENTADAS PARA AUDITORÍA DE DETALLE (ELIMINA SOBRECARGA VISUAL) -->
+                        <div class="tablas-corte-contenedor">
+                            <div class="tabs-corte">
+                                <button type="button" class="tab-corte activa" id="tab-btn-ventas-corte"
+                                    onclick="cambiarTabCorte('ventas')">
+                                    🛒 Ventas Registradas <span class="badge-conteo-tab"
+                                        id="badge-conteo-ventas">0</span>
+                                </button>
+                                <button type="button" class="tab-corte" id="tab-btn-gastos-corte"
+                                    onclick="cambiarTabCorte('gastos')">
+                                    💸 Gastos y Salidas <span class="badge-conteo-tab" id="badge-conteo-gastos">0</span>
+                                </button>
+                                <button type="button" class="tab-corte" id="tab-btn-turnos-corte"
+                                    onclick="cambiarTabCorte('turnos')">
+                                    ⏱️ Jornadas de Caja <span class="badge-conteo-tab" id="badge-conteo-turnos">0</span>
+                                </button>
+                            </div>
+
+                            <!-- Contenedor 1: Tabla de Ventas -->
+                            <div id="contenedor-tabla-ventas-corte" class="panel-tab-corte activo">
+                                <div class="tabla-scroll">
+                                    <table class="tabla-moderna" id="tabla-ventas-corte">
+                                        <thead>
+                                            <tr>
+                                                <th>Folio</th>
+                                                <th>Fecha / Hora</th>
+                                                <th>Método</th>
+                                                <th>Total</th>
+                                                <th>Estado</th>
+                                                <th>Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Contenedor 2: Tabla de Gastos -->
+                            <div id="contenedor-tabla-gastos-corte" class="panel-tab-corte oculto">
+                                <div class="tabla-scroll">
+                                    <table class="tabla-moderna" id="tabla-gastos-corte">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Motivo</th>
+                                                <th>Monto</th>
+                                                <th>Fecha</th>
+                                                <th>Cajero</th>
+                                                <th>Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Contenedor 3: Tabla de Jornadas y Turnos (Auditoría Admin) -->
+                            <div id="contenedor-tabla-turnos-corte" class="panel-tab-corte oculto">
+                                <div class="tabla-scroll">
+                                    <table class="tabla-moderna" id="tabla-turnos-corte">
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Responsable / Cajero</th>
+                                                <th>Apertura</th>
+                                                <th>Cierre</th>
+                                                <th>Fondo Inicial</th>
+                                                <th>Contado</th>
+                                                <th>Estado</th>
+                                                <th>Ventas / Gastos</th>
+                                                <th>Acciones</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Para el cajero: Panel operativo de turno y gastos (RF-18, RF-21) -->
+                    <div id="seccion-corte-cajero" class="cajero-only-bloque oculto">
+                        <div class="tarjeta-corte-cajero">
+                            <div class="cabecera-corte-cajero">
+                                <div>
+                                    <h2 class="titulo-corte-cajero">Control de Turno y Caja</h2>
+                                    <p class="subtitulo-corte-cajero">Gestione el turno de caja o realice el cierre de
+                                        jornada</p>
+                                </div>
+                                <div class="acciones-corte-cajero">
+                                    <button type="button" class="btn-accion-corte-cierre-cajero"
+                                        onclick="abrirModalCierreCiego()">
+                                        <span>🔒</span> Realizar Cierre de Turno
+                                    </button>
+                                    <button type="button" class="btn-accion-corte-gasto-cajero"
+                                        onclick="abrirModalGasto()">
+                                        <span>💸</span> Registrar Gasto
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="detalles-turno-cajero-card">
+                                <div class="item-detalle-cajero">
+                                    <span class="etiqueta-det-cajero">Estado de Caja</span>
+                                    <span class="valor-det-cajero valor-verde" id="lbl-cajero-turno-estado">TURNO
+                                        ACTIVO</span>
+                                </div>
+                                <div class="item-detalle-cajero">
+                                    <span class="etiqueta-det-cajero">Modalidad</span>
+                                    <span class="valor-det-cajero" id="lbl-cajero-turno-tipo">Caja Compartida</span>
+                                </div>
+                                <div class="item-detalle-cajero">
+                                    <span class="etiqueta-det-cajero">Usuario en Sesión</span>
+                                    <span class="valor-det-cajero" id="lbl-cajero-turno-nombre">--</span>
+                                </div>
+                                <div class="item-detalle-cajero">
+                                    <span class="etiqueta-det-cajero">Apertura / Tiempo</span>
+                                    <span class="valor-det-cajero" id="lbl-cajero-turno-hora">--</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bloque-gastos-cajero">
+                            <h3 class="titulo-gastos-cajero">💸 Gastos Registrados en su Turno</h3>
+                            <div class="tabla-scroll">
+                                <table class="tabla-moderna" id="tabla-gastos-cajero">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Motivo</th>
+                                            <th>Monto</th>
+                                            <th>Hora</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- VISTA C: GESTIÓN DE CATÁLOGO (ADMIN) (RF-01 a RF-05) -->
+            <section id="vista-catalogo" class="seccion-vista oculto">
+                <div class="panel-admin">
+                    <div class="panel-cabecera">
+                        <div>
+                            <h2>Catálogo de Productos</h2>
+                            <p class="subtexto-cabecera-admin"
+                                style="font-size: 13px; color: var(--texto-secundario); margin-top: 4px;">Gestione los
+                                platillos, precios y categorías del menú</p>
+                        </div>
+                        <div class="acciones-cabecera-catalogo" style="display: flex; gap: 10px; align-items: center;">
+                            <button type="button" class="btn-accion-dorado" onclick="abrirModalGestionCategorias()"
+                                style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 10px; font-weight: 800; font-size: 14px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: #0f172a; border: none; cursor: pointer; box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);">
+                                <span>📁</span> Administrar Categorías
+                            </button>
+                            <button type="button" class="btn-accion-verde" onclick="abrirModalProducto()">+ Nuevo
+                                Producto</button>
+                        </div>
+                    </div>
+                    <div class="tabla-scroll">
+                        <table class="tabla-moderna" id="tabla-catalogo">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre</th>
+                                    <th>Categoría</th>
+                                    <th>Precio</th>
+                                    <th>Disponible</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA D: GESTIÓN DE USUARIOS (ADMIN) (RF-35) -->
+            <section id="vista-usuarios" class="seccion-vista oculto">
+                <div class="panel-admin">
+                    <div class="panel-cabecera">
+                        <h2>Usuarios del Sistema</h2>
+                        <button class="btn-accion-verde" onclick="abrirModalUsuario()">+ Nuevo Usuario</button>
+                    </div>
+                    <div class="tabla-scroll">
+                        <table class="tabla-moderna" id="tabla-usuarios">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre</th>
+                                    <th>Rol</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VISTA E: AJUSTES Y CONFIGURACIÓN (RF-27 a RF-32, RF-44, RF-46) -->
+            <section id="vista-configuracion" class="seccion-vista oculto">
+                <div class="panel-admin">
+                    <div class="panel-cabecera">
+                        <div>
+                            <h2>Configuración del Sistema e Impresora</h2>
+                            <p class="subtitulo-vista-admin">Parámetros operativos de la terminal, datos del negocio y
+                                periféricos</p>
+                        </div>
+                        <div class="acciones-panel">
+                            <button type="button" class="btn-guardar-config" onclick="guardarConfiguracion()">
+                                💾 Guardar Configuración
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="cuadricula-ajustes-2col">
+                        <!-- Columna Izquierda: Identidad y Exportación -->
+                        <div class="columna-ajustes">
+                            <div class="tarjeta-ajuste">
+                                <h3>Datos del Negocio y Marca</h3>
+                                <div class="campo-form">
+                                    <label>Logo de la Rosticería (Pantalla de PIN):</label>
+                                    <div class="contenedor-logo-config">
+                                        <div class="caja-preview-logo" id="caja-preview-logo"
+                                            onclick="iniciarSeleccionLogo()" style="cursor: pointer;"
+                                            title="Toca para cambiar el logo">
+                                            <span class="icono-preview-defecto" id="icono-preview-defecto">🎂</span>
+                                            <img id="img-preview-logo" class="img-preview-config oculto"
+                                                alt="Vista previa del logo">
+                                        </div>
+                                        <div class="acciones-logo-config">
+                                            <input type="file" id="input-archivo-logo" accept="image/*" class="oculto"
+                                                onchange="alSeleccionarArchivoLogo(event)">
+                                            <button type="button" class="btn-subir-logo"
+                                                onclick="iniciarSeleccionLogo()">
+                                                🖼️ Seleccionar Logo
+                                            </button>
+                                            <button type="button" class="btn-link-quitar-logo oculto"
+                                                id="btn-quitar-logo" onclick="quitarLogoPersonalizado()">
+                                                🗑️ Restablecer a 🍗 por defecto
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <small class="texto-ayuda-impresora">
+                                        Formatos PNG o JPG del dispositivo. Si no seleccionas un logo, se mantendrá el
+                                        icono 🍗 tradicional.
+                                    </small>
+                                </div>
+                                <div class="campo-form">
+                                    <label>Nombre del Negocio:</label>
+                                    <input type="text" id="cfg-nombre" class="input-moderno">
+                                </div>
+                                <div class="campo-form">
+                                    <label>Dirección:</label>
+                                    <input type="text" id="cfg-direccion" class="input-moderno">
+                                </div>
+                                <div class="campo-form">
+                                    <label>Teléfono:</label>
+                                    <input type="text" id="cfg-telefono" class="input-moderno">
+                                </div>
+                                <div class="campo-form">
+                                    <label>Mensaje adicional al pie de ticket (antes de gracias por su compra):</label>
+                                    <input type="text" id="cfg-mensaje-adicional" class="input-moderno"
+                                        placeholder="Ej. No se aceptan devoluciones / Pedidos al WhatsApp">
+                                </div>
+                                <div class="campo-form">
+                                    <label>Mensaje de despedida en ticket (gracias por su compra):</label>
+                                    <input type="text" id="cfg-mensaje" class="input-moderno"
+                                        placeholder="Ej. ¡Gracias por su compra! Vuelva pronto">
+                                </div>
+                            </div>
+
+                            <div class="tarjeta-ajuste">
+                                <h3>Reporte de Corte en PDF (Folios y Auditoría)</h3>
+                                <p>Genere y visualice el corte completo con desglose de folios, ventas con productos,
+                                    gastos y balance en formato PDF.</p>
+                                <div class="fila-dos-campos">
+                                    <div class="campo-form">
+                                        <label>Desde:</label>
+                                        <input type="date" id="export-desde" class="input-moderno">
+                                    </div>
+                                    <div class="campo-form">
+                                        <label>Hasta:</label>
+                                        <input type="date" id="export-hasta" class="input-moderno">
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-accion-verde" onclick="visualizarReportePdfRango()"
+                                    style="margin-top: 12px; width: 100%;">📄 Visualizar Reporte PDF Completo</button>
+                            </div>
+                        </div>
+
+                        <!-- Columna Derecha: Impresora Térmica y Licencia -->
+                        <div class="columna-ajustes">
+                            <div class="tarjeta-ajuste">
+                                <h3>Impresora Térmica ESC/POS</h3>
+                                <div class="campo-form">
+                                    <label>Tipo de Conexión:</label>
+                                    <select id="cfg-impresora-tipo" class="select-moderno"
+                                        onchange="cambiarTipoConexionImpresora()">
+                                        <option value="BLUETOOTH">Bluetooth (Inalámbrica SPP)</option>
+                                        <option value="RED">WiFi / Red Local (TCP Socket)</option>
+                                    </select>
+                                </div>
+
+                                <!-- Selector inteligente de Impresoras Bluetooth Vinculadas -->
+                                <div id="grupo-config-bluetooth">
+                                    <div class="campo-form">
+                                        <label>Escoger Impresora Bluetooth:</label>
+                                        <div class="fila-control-bt">
+                                            <select id="cfg-impresora-seleccion" class="select-moderno"
+                                                onchange="alSeleccionarImpresoraBluetooth()">
+                                                <option value="">-- Buscando impresoras vinculadas... --</option>
+                                            </select>
+                                            <button type="button" class="btn-actualizar-bt"
+                                                onclick="recargarImpresorasBluetooth()"
+                                                title="Actualizar lista de impresoras vinculadas">
+                                                🔄 Buscar
+                                            </button>
+                                        </div>
+                                        <small class="texto-ayuda-impresora" id="lbl-estado-impresoras-bt">
+                                            Vincula tu impresora en los Ajustes de Bluetooth de la tablet para verla
+                                            aquí.
+                                        </small>
+                                    </div>
+
+                                    <div class="campo-form campo-mac-detalle">
+                                        <div class="cabecera-campo-mac">
+                                            <label>Dirección MAC de la Impresora:</label>
+                                            <button type="button" class="btn-link-mac" onclick="toggleEditarMacManual()"
+                                                id="btn-toggle-mac">
+                                                ✏️ Editar MAC manual
+                                            </button>
+                                        </div>
+                                        <input type="text" id="cfg-impresora-mac" class="input-moderno"
+                                            placeholder="00:11:22:33:44:55" readonly>
+                                    </div>
+                                </div>
+
+                                <!-- Campos para Impresora WiFi / Red Local -->
+                                <div id="grupo-config-red" class="oculto">
+                                    <div class="campo-form">
+                                        <label>Dirección IP de la Impresora:</label>
+                                        <input type="text" id="cfg-impresora-ip" class="input-moderno"
+                                            placeholder="192.168.1.200">
+                                    </div>
+                                    <div class="campo-form">
+                                        <label>Puerto de Impresión (normalmente 9100):</label>
+                                        <input type="number" id="cfg-impresora-puerto" class="input-moderno"
+                                            value="9100">
+                                    </div>
+                                </div>
+
+                                <div class="campo-form">
+                                    <label>Ancho del Rollo de Papel:</label>
+                                    <select id="cfg-impresora-ancho" class="select-moderno">
+                                        <option value="58">58 mm (32 columnas — Estándar portátil)</option>
+                                        <option value="80">80 mm (48 columnas — Mostrador grande)</option>
+                                    </select>
+                                </div>
+                                <button type="button" class="btn-secundario-ancho" onclick="probarImpresion()">🖨️
+                                    Probar Conexión de Impresora</button>
+                            </div>
+
+                            <div class="tarjeta-ajuste">
+                                <h3>Licencia del Sistema</h3>
+                                <p>Licencia y estado criptográfico de esta terminal.</p>
+                                <div class="campo-form">
+                                    <label>ID de Hardware:</label>
+                                    <div class="fila-hwid-config">
+                                        <input type="text" id="cfg-licencia-hwid" class="input-moderno input-mono"
+                                            readonly>
+                                        <button type="button" class="btn-mini-copiar" onclick="copiarHwidApp()"
+                                            title="Copiar ID de hardware">📋</button>
+                                    </div>
+                                </div>
+                                <div class="campo-form">
+                                    <label>Estado de Licencia:</label>
+                                    <span id="cfg-licencia-estado" class="badge-licencia-config">Activa</span>
+                                </div>
+                                <div class="campo-form">
+                                    <label>Vigencia:</label>
+                                    <span id="cfg-licencia-expiracion" class="texto-vigencia-config">Permanente</span>
+                                </div>
+                                <button type="button" class="btn-secundario-ancho"
+                                    onclick="abrirModalCambiarLicencia()">
+                                    🔑 Cambiar o Renovar Licencia
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- 3. MODALES FLOTANTES -->
+
+    <!-- Modal Apertura de Turno (Cajero) -->
+    <div id="modal-apertura-turno" class="modal-fondo oculto">
+        <div class="modal-tarjeta">
+            <h2>Apertura de Turno de Caja</h2>
+            <p>Ingrese el monto inicial de efectivo en caja:</p>
+            <div class="campo-form">
+                <input type="number" id="txt-monto-apertura" class="input-monto-grande" placeholder="$0.00" value="500">
+            </div>
+            <div class="botones-rapidos-monto">
+                <button type="button" onclick="document.getElementById('txt-monto-apertura').value=200">$200</button>
+                <button type="button" onclick="document.getElementById('txt-monto-apertura').value=500">$500</button>
+                <button type="button" onclick="document.getElementById('txt-monto-apertura').value=1000">$1000</button>
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn-cancelar" onclick="cancelarAperturaTurno()">Cancelar</button>
+                <button type="button" class="btn-modal-confirmar" onclick="confirmarAperturaTurno()">Iniciar
+                    Turno</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cierre de Turno Ciego (Cajero - RF-21) -->
+    <div id="modal-cierre-ciego" class="modal-fondo oculto">
+        <div class="modal-tarjeta">
+            <h2>Cierre de Turno (Captura Ciega)</h2>
+            <p>Cuente el efectivo físico en su gaveta e ingrese el total:</p>
+            <div class="campo-form">
+                <input type="number" id="txt-efectivo-contado-cierre" class="input-monto-grande" placeholder="$0.00"
+                    autofocus>
+            </div>
+            <div class="botones-rapidos-monto">
+                <button type="button" onclick="agregarMontoCierre(100)">+$100</button>
+                <button type="button" onclick="agregarMontoCierre(200)">+$200</button>
+                <button type="button" onclick="agregarMontoCierre(500)">+$500</button>
+                <button type="button" onclick="agregarMontoCierre(1000)">+$1000</button>
+                <button type="button"
+                    onclick="document.getElementById('txt-efectivo-contado-cierre').value=''">Limpiar</button>
+            </div>
+            <p class="nota-ciega">Por seguridad, el sistema guardará el valor y cerrará la sesión sin mostrar balances
+                ni diferencias.</p>
+            <div class="modal-acciones">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button type="button" class="btn-modal-confirmar" id="btn-confirmar-cierre-ciego"
+                    onclick="confirmarCierreCiego()">Cerrar Caja y Salir</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Modal Cierre y Arqueo Administrativo de Caja (Exclusivo Administrador) -->
+    <div id="modal-cierre-administrativo" class="modal-fondo oculto">
+        <div class="modal-tarjeta modal-cierre-admin-tamano">
+            <div class="modal-cierre-admin-cabecera">
+                <div>
+                    <h2>Arqueo y Corte de Caja</h2>
+                    <p class="subtitulo-cierre-admin">Auditoría de efectivo y cierre automático de turno de: <strong
+                            id="lbl-cierre-admin-cajero">--</strong></p>
+                </div>
+                <button type="button" class="btn-cerrar-x" onclick="cerrarModales()">✕</button>
+            </div>
+
+            <!-- Resumen Financiero en Vivo -->
+            <div class="cierre-admin-grid-metricas">
+                <div class="cierre-admin-metrica">
+                    <span class="etiqueta">Fondo Apertura</span>
+                    <span class="valor" id="lbl-cierre-admin-apertura">$0.00</span>
+                </div>
+                <div class="cierre-admin-metrica">
+                    <span class="etiqueta">Ventas Efectivo</span>
+                    <span class="valor texto-verde" id="lbl-cierre-admin-ventas-efvo">+$0.00</span>
+                </div>
+                <div class="cierre-admin-metrica">
+                    <span class="etiqueta">Gastos Registrados</span>
+                    <span class="valor texto-rojo" id="lbl-cierre-admin-gastos">-$0.00</span>
+                </div>
+                <div class="cierre-admin-metrica destacada">
+                    <span class="etiqueta">Efectivo Esperado</span>
+                    <span class="valor hero-esperado" id="lbl-cierre-admin-esperado">$0.00</span>
+                </div>
+            </div>
+
+            <!-- Captura de Efectivo Físico -->
+            <div class="campo-form" style="margin-top: 16px;">
+                <label for="txt-efectivo-contado-admin"
+                    style="font-weight: 700; font-size: 14px; margin-bottom: 6px; display: block;">
+                    💵 Efectivo Físico Contado en Gaveta:
+                </label>
+                <input type="number" id="txt-efectivo-contado-admin" class="input-monto-grande" placeholder="$0.00"
+                    oninput="alEscribirContadoAdmin(this.value)">
+            </div>
+
+            <!-- Botones Rápidos para Admin -->
+            <div class="botones-rapidos-monto">
+                <button type="button" onclick="agregarMontoCierreAdmin(100)">+$100</button>
+                <button type="button" onclick="agregarMontoCierreAdmin(200)">+$200</button>
+                <button type="button" onclick="agregarMontoCierreAdmin(500)">+$500</button>
+                <button type="button" onclick="agregarMontoCierreAdmin(1000)">+$1000</button>
+                <button type="button" onclick="copiarEsperadoAContadoAdmin()">Copiar Esperado</button>
+                <button type="button" onclick="limpiarContadoAdmin()">Limpiar</button>
+            </div>
+
+            <!-- Cuadre en Tiempo Real -->
+            <div class="cierre-admin-cuadre-strip">
+                <span style="font-size: 13px; font-weight: 700;">Resultado del Cuadre:</span>
+                <span class="badge-diferencia" id="lbl-cierre-admin-diferencia">$0.00 (CUADRADO)</span>
+            </div>
+
+            <!-- Checkbox de Impresión -->
+            <div class="cierre-admin-opciones" style="margin-top: 14px;">
+                <label
+                    style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                    <input type="checkbox" id="chk-cierre-admin-imprimir" checked>
+                    <span>🖨️ Imprimir ticket de corte térmico inmediatamente al confirmar</span>
+                </label>
+            </div>
+
+            <div class="modal-acciones" style="margin-top: 20px;">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button type="button" class="btn-modal-confirmar btn-corte-admin-confirmar"
+                    id="btn-confirmar-cierre-admin" onclick="confirmarCierreAdministrativo()">
+                    <span class="btn-corte-icono">🧾</span>
+                    <span>Guardar Corte de Caja</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Visor de Corte y Reporte PDF Oficial -->
+    <div id="modal-visor-pdf" class="modal-fondo oculto">
+        <div class="modal-tarjeta modal-pdf-tamano">
+            <div class="modal-pdf-barra-superior">
+                <div class="modal-pdf-titulo-bloque">
+                    <span class="icono-pdf-modal">📄</span>
+                    <div>
+                        <h2 id="lbl-visor-pdf-titulo">Reporte de Corte Oficial</h2>
+                        <span class="subtitulo-visor-pdf" id="lbl-visor-pdf-subtitulo">Vista previa del documento con
+                            folios y auditoría del día</span>
+                    </div>
+                </div>
+                <div class="modal-pdf-acciones">
+                    <button type="button" class="btn-pdf-accion btn-pdf-descargar" onclick="descargarPdfDesdeVisor()"
+                        title="Guardar archivo PDF en la memoria de la tablet">
+                        <span>📥</span> Guardar PDF
+                    </button>
+                    <button type="button" class="btn-pdf-accion btn-pdf-imprimir" onclick="imprimirPdfDesdeVisor()"
+                        title="Abrir vista de impresión y visor del sistema">
+                        <span>🖨️</span> Imprimir / PDF Sistema
+                    </button>
+                    <button type="button" class="btn-cerrar-x" onclick="cerrarModales()" title="Cerrar vista">✕</button>
+                </div>
+            </div>
+
+            <!-- Contenedor del Documento / Hoja de Auditoría -->
+            <div class="area-documento-pdf-scroll">
+                <div class="hoja-documento-pdf" id="hoja-documento-pdf">
+                    <!-- Contenido dinámico generado por renderizarHojaReportePdf -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Alerta y Bloqueo por Turno Abierto > 24 Horas -->
+    <div id="modal-alerta-turno-24h" class="modal-fondo oculto">
+        <div class="modal-tarjeta modal-alerta-24h-tamano">
+            <div class="modal-alerta-icono-grande">⚠️</div>
+            <h2 class="modal-alerta-titulo">Turno Abierto por más de 24 Horas</h2>
+            <p class="modal-alerta-texto">
+                El turno actual de caja fue abierto el <strong id="lbl-alerta-24h-fecha">--</strong> y ha superado las
+                24 horas continuas de operación.
+            </p>
+            <div class="modal-alerta-aviso-caja">
+                Para mantener las cuentas correctas y evitar mezclar las ventas entre jornadas distintas, <strong>es
+                    obligatorio realizar el cierre de caja para poder continuar recibiendo y cobrando órdenes</strong>.
+            </div>
+            <div class="modal-acciones" style="margin-top: 24px;">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Entendido</button>
+                <button type="button" class="btn-modal-confirmar btn-corte-alerta-24h admin-only"
+                    onclick="solicitarCierreTurno()">
+                    <span class="btn-corte-icono">🧾</span>
+                    <span>Realizar Corte de Caja</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cobro de Venta / Apartado con Anticipo -->
+    <div id="modal-cobro" class="modal-fondo oculto">
+        <div class="modal-tarjeta modal-cobro-tamano">
+            <div class="modal-cobro-cabecera">
+                <div>
+                    <h2>Total: <span id="modal-total-cobro" class="texto-verde">$0.00</span></h2>
+                    <p class="subtitulo-modal-cobro">Seleccione si es venta inmediata o encargo con anticipo</p>
+                </div>
+                <button class="btn-cerrar-x" onclick="cerrarModales()">✕</button>
+            </div>
+
+            <!-- Selector de Operación: Venta Inmediata vs Apartar Pedido -->
+            <div class="tabs-tipo-cobro">
+                <button type="button" class="tab-tipo-cobro activo" id="tab-cobro-inmediato" onclick="alternarTipoCobro('INMEDIATO')">
+                    <span>🛍️</span> Venta Inmediata (Contado)
+                </button>
+                <button type="button" class="tab-tipo-cobro" id="tab-cobro-apartado" onclick="alternarTipoCobro('APARTADO')">
+                    <span>🎂</span> Apartar con Anticipo
+                </button>
+            </div>
+
+            <!-- CONTENIDO A: VENTA INMEDIATA -->
+            <div id="seccion-cobro-inmediato">
+                <!-- Selector de Método de Pago -->
+                <div class="metodos-pago-grid">
+                    <button class="btn-metodo-pago activo" id="btn-pago-efectivo"
+                        onclick="seleccionarMetodoPago('EFECTIVO')">💵 Efectivo</button>
+                    <button class="btn-metodo-pago" id="btn-pago-tarjeta" onclick="seleccionarMetodoPago('TARJETA')">💳
+                        Tarjeta</button>
+                    <button class="btn-metodo-pago" id="btn-pago-transf" onclick="seleccionarMetodoPago('TRANSFERENCIA')">📱
+                        Transferencia</button>
+                </div>
+
+                <!-- Calculadora de Cambio para Efectivo -->
+                <div id="seccion-efectivo" class="seccion-efectivo">
+                    <label>Monto Recibido del Cliente:</label>
+                    <input type="number" id="txt-monto-recibido" class="input-monto-grande" step="any"
+                        oninput="calcularCambio()" onclick="abrirTecladoCobro()">
+
+                    <!-- Billetes rápidos + Botón para digitar cantidad -->
+                    <div class="billetes-rapidos" id="botones-billetes">
+                        <!-- Dinámico con sugerencias de billetes y botón de digitar cantidad -->
+                    </div>
+
+                    <!-- Teclado Numérico Táctil para Efectivo (Desplegable) -->
+                    <div id="teclado-efectivo-cobro" class="teclado-efectivo-cobro oculto">
+                        <div class="grid-teclado-cobro">
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('1')">1</button>
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('2')">2</button>
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('3')">3</button>
+                            <button type="button" class="btn-num-cobro btn-borrar-cobro" onclick="borrarUltimoDigitoCobro()"
+                                title="Borrar dígito">⌫</button>
+
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('4')">4</button>
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('5')">5</button>
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('6')">6</button>
+                            <button type="button" class="btn-num-cobro btn-accion-cobro" onclick="limpiarMontoCobro()"
+                                title="Limpiar">C</button>
+
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('7')">7</button>
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('8')">8</button>
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('9')">9</button>
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('00')">00</button>
+
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('.')">.</button>
+                            <button type="button" class="btn-num-cobro" onclick="teclearDigitoCobro('0')">0</button>
+                            <button type="button" class="btn-num-cobro btn-exacto-cobro" onclick="ponerMontoExactoCobro()"
+                                title="Monto exacto de la orden">Exacto</button>
+                            <button type="button" class="btn-num-cobro btn-listo-cobro" onclick="cerrarTecladoCobro()"
+                                title="Ocultar teclado">✓ Listo</button>
+                        </div>
+                    </div>
+
+                    <div class="fila-cambio">
+                        <span>CAMBIO A ENTREGAR:</span>
+                        <span id="lbl-cambio-cliente" class="cambio-resaltado">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="modal-acciones">
+                    <button class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                    <button class="btn-modal-confirmar" id="btn-confirmar-venta" onclick="procesarVentaConfirmada()">✓
+                        Confirmar e Imprimir</button>
+                </div>
+            </div>
+
+            <!-- CONTENIDO B: APARTADO CON ANTICIPO (PASTELERÍA) -->
+            <div id="seccion-cobro-apartado" class="oculto">
+                <div class="campos-grid-apartado">
+                    <div class="campo-form">
+                        <label>Nombre del Cliente: <span class="requerido">*</span></label>
+                        <input type="text" id="txt-apartado-cliente" class="input-moderno" placeholder="Ej. Sra. María Gómez">
+                    </div>
+                    <div class="campo-form">
+                        <label>Teléfono / WhatsApp: <span class="requerido">*</span></label>
+                        <input type="tel" id="txt-apartado-telefono" class="input-moderno" placeholder="Ej. 55 1234 5678">
+                    </div>
+                    <div class="campo-form campo-full">
+                        <label>Fecha y Hora Prometida de Entrega: <span class="requerido">*</span></label>
+                        <input type="datetime-local" id="txt-apartado-fecha-entrega" class="input-moderno">
+                    </div>
+                    <div class="campo-form campo-full">
+                        <label>Dedicatoria / Decoración / Especificaciones:</label>
+                        <textarea id="txt-apartado-notas" class="input-moderno textarea-apartado" rows="2" placeholder="Ej. Dedicatoria: ¡Feliz Cumpleaños Camila! / Betún de merengue blanco con fresas"></textarea>
+                    </div>
+                </div>
+
+                <!-- Monto de Anticipo -->
+                <div class="caja-calculo-apartado">
+                    <div class="cabecera-calculo-anticipo">
+                        <label>Monto de Anticipo a Dejar Hoy ($):</label>
+                        <div class="chips-anticipo-sugerido">
+                            <button type="button" class="chip-anticipo" onclick="fijarPorcentajeAnticipo(0.5)">50% ($<span id="txt-chip-50">0</span>)</button>
+                            <button type="button" class="chip-anticipo" onclick="fijarPorcentajeAnticipo(0.3)">30% ($<span id="txt-chip-30">0</span>)</button>
+                            <button type="button" class="chip-anticipo" onclick="fijarPorcentajeAnticipo(1.0)">100% Total</button>
+                        </div>
+                    </div>
+                    <input type="number" id="txt-apartado-monto-anticipo" class="input-monto-grande" step="any" oninput="calcularSaldoApartado()">
+
+                    <!-- Desglose en Tiempo Real -->
+                    <div class="fila-desglose-apartado">
+                        <div>Total: <strong id="lbl-apartado-total">$0.00</strong></div>
+                        <div>Anticipo Hoy: <strong id="lbl-apartado-anticipo" class="texto-verde">$0.00</strong></div>
+                        <div class="resaltado-saldo-restante">Saldo al Recoger: <strong id="lbl-apartado-saldo" class="texto-dorado">$0.00</strong></div>
+                    </div>
+                </div>
+
+                <!-- Método de Pago para el Anticipo -->
+                <div class="metodos-pago-grid">
+                    <button type="button" class="btn-metodo-pago activo" id="btn-apartado-efectivo" onclick="seleccionarMetodoPagoApartado('EFECTIVO')">💵 Efectivo</button>
+                    <button type="button" class="btn-metodo-pago" id="btn-apartado-tarjeta" onclick="seleccionarMetodoPagoApartado('TARJETA')">💳 Tarjeta</button>
+                    <button type="button" class="btn-metodo-pago" id="btn-apartado-transf" onclick="seleccionarMetodoPagoApartado('TRANSFERENCIA')">📱 Transferencia</button>
+                </div>
+
+                <div id="seccion-efectivo-apartado" class="seccion-efectivo">
+                    <label>Efectivo Recibido para el Anticipo:</label>
+                    <input type="number" id="txt-apartado-recibido" class="input-moderno" step="any" oninput="calcularCambioApartado()">
+                    <div class="fila-cambio">
+                        <span>CAMBIO AL CLIENTE:</span>
+                        <span id="lbl-apartado-cambio" class="cambio-resaltado">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="modal-acciones">
+                    <button class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                    <button class="btn-modal-confirmar btn-confirmar-apartado" id="btn-confirmar-apartado" onclick="guardarApartadoConAnticipo()">🎂 Confirmar Apartado e Imprimir Boleto</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Liquidación / Abono de Pedido (Al recoger pastel) -->
+    <div id="modal-liquidar-pedido" class="modal-fondo oculto">
+        <div class="modal-tarjeta modal-cobro-tamano">
+            <div class="modal-cobro-cabecera">
+                <div>
+                    <h2 id="titulo-liquidar-pedido">Cobrar Saldo de Pedido</h2>
+                    <p id="subtitulo-liquidar-cliente" class="subtitulo-modal-apartado">Cliente: --</p>
+                </div>
+                <button class="btn-cerrar-x" onclick="cerrarModales()">✕</button>
+            </div>
+
+            <!-- Resumen Financiero del Pedido -->
+            <div class="resumen-liquidar-caja">
+                <div class="fila-resumen-liquidar">
+                    <span>Total del Pedido:</span>
+                    <strong id="lbl-liq-total">$0.00</strong>
+                </div>
+                <div class="fila-resumen-liquidar">
+                    <span>Anticipo ya pagado:</span>
+                    <span id="lbl-liq-anticipo" class="texto-verde">$0.00</span>
+                </div>
+                <div class="fila-resumen-liquidar saldo-destacado">
+                    <span>SALDO PENDIENTE ACTUAL:</span>
+                    <strong id="lbl-liq-saldo" class="texto-dorado">$0.00</strong>
+                </div>
+            </div>
+
+            <!-- Método de Pago para la Liquidación -->
+            <div class="metodos-pago-grid">
+                <button type="button" class="btn-metodo-pago activo" id="btn-liq-pago-efectivo" onclick="seleccionarMetodoPagoLiquidacion('EFECTIVO')">💵 Efectivo</button>
+                <button type="button" class="btn-metodo-pago" id="btn-liq-pago-tarjeta" onclick="seleccionarMetodoPagoLiquidacion('TARJETA')">💳 Tarjeta</button>
+                <button type="button" class="btn-metodo-pago" id="btn-liq-pago-transf" onclick="seleccionarMetodoPagoLiquidacion('TRANSFERENCIA')">📱 Transferencia</button>
+            </div>
+
+            <div class="campo-form">
+                <label>Monto a Cobrar / Abonar ($):</label>
+                <input type="number" id="txt-liq-monto-cobrar" class="input-monto-grande" step="any" oninput="calcularCambioLiquidacion()">
+            </div>
+
+            <div id="seccion-liq-efectivo" class="seccion-efectivo">
+                <label>Efectivo Recibido:</label>
+                <input type="number" id="txt-liq-recibido" class="input-moderno" step="any" oninput="calcularCambioLiquidacion()">
+                <div class="fila-cambio">
+                    <span>CAMBIO AL CLIENTE:</span>
+                    <span id="lbl-liq-cambio" class="cambio-resaltado">$0.00</span>
+                </div>
+            </div>
+
+            <div class="campo-check-entrega">
+                <label class="label-check-entrega">
+                    <input type="checkbox" id="chk-liq-marcar-entregado" checked>
+                    <span>📦 Entregar producto al cliente en este momento</span>
+                </label>
+            </div>
+
+            <div class="modal-acciones">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button type="button" class="btn-modal-confirmar" id="btn-confirmar-liquidacion" onclick="confirmarLiquidacionPedido()">✓ Cobrar e Imprimir Ticket</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Detalle y Seguimiento de Pedido -->
+    <div id="modal-detalle-pedido" class="modal-fondo oculto">
+        <div class="modal-tarjeta modal-detalle-tamano">
+            <div class="modal-cobro-cabecera">
+                <div>
+                    <h2 id="det-pedido-folio">Pedido #PED-0</h2>
+                    <span id="det-pedido-badge-estado" class="badge-estado-pedido">PENDIENTE</span>
+                </div>
+                <button class="btn-cerrar-x" onclick="cerrarModales()">✕</button>
+            </div>
+
+            <div class="contenido-detalle-pedido-scroll">
+                <div class="bloque-info-cliente">
+                    <div class="dato-cliente"><strong>Cliente:</strong> <span id="det-cliente-nombre">--</span></div>
+                    <div class="dato-cliente"><strong>Teléfono:</strong> <span id="det-cliente-telefono">--</span></div>
+                    <div class="dato-cliente"><strong>Fecha de Entrega:</strong> <span id="det-fecha-entrega" class="texto-dorado">--</span></div>
+                    <div class="dato-cliente"><strong>Registrado por:</strong> <span id="det-cajero-nombre">--</span> (<span id="det-fecha-creacion">--</span>)</div>
+                </div>
+
+                <div class="bloque-dedicatoria-notas" id="det-contenedor-notas">
+                    <strong>Dedicatoria / Notas:</strong>
+                    <p id="det-texto-notas" class="texto-dedicatoria-cita">--</p>
+                </div>
+
+                <h3>Productos Encargados</h3>
+                <div class="tabla-detalles-pedido-contenedor">
+                    <table class="tabla-admin">
+                        <thead>
+                            <tr>
+                                <th>Cant</th>
+                                <th>Descripción</th>
+                                <th>P. Unit</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody id="det-tabla-items-body"></tbody>
+                    </table>
+                </div>
+
+                <h3>Historial de Pagos</h3>
+                <div class="tabla-detalles-pedido-contenedor">
+                    <table class="tabla-admin">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Tipo</th>
+                                <th>Método</th>
+                                <th>Atendió</th>
+                                <th>Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="det-tabla-pagos-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="resumen-totales-detalle">
+                    <div>Total: <strong id="det-total-monto">$0.00</strong></div>
+                    <div>Anticipo Acumulado: <strong id="det-anticipo-monto" class="texto-verde">$0.00</strong></div>
+                    <div class="saldo-destacado-detalle">Saldo Pendiente: <strong id="det-saldo-monto" class="texto-dorado">$0.00</strong></div>
+                </div>
+            </div>
+
+            <div class="modal-acciones-detalle" id="det-acciones-pedido">
+                <!-- Botones contextuales: Cobrar Saldo, Marcar Listo, Marcar Entregado, Reimprimir Ticket -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Registro de Gastos Rápidos (RF-18) -->
+    <div id="modal-gasto" class="modal-fondo oculto">
+        <div class="modal-tarjeta">
+            <h2>Registrar Gasto del Turno</h2>
+            <div class="campo-form">
+                <label>Motivo o Concepto:</label>
+                <input type="text" id="txt-gasto-motivo" class="input-moderno"
+                    placeholder="Ej. Cajas de pastel, Fresas, Crema batida, Huevos, Harina..."
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('txt-gasto-monto')?.focus();}">
+            </div>
+            <div class="campo-form">
+                <label>Monto Pagado ($):</label>
+                <input type="number" id="txt-gasto-monto" class="input-monto-grande" placeholder="0.00" step="any"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();guardarGastoRapido();}">
+            </div>
+            <div class="modal-acciones">
+                <button class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button class="btn-modal-confirmar" onclick="guardarGastoRapido()">Guardar Gasto</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Producto (Admin) -->
+    <div id="modal-producto" class="modal-fondo oculto">
+        <div class="modal-tarjeta">
+            <h2 id="titulo-modal-producto">Nuevo Producto</h2>
+            <input type="hidden" id="prod-id">
+            <div class="campo-form">
+                <label>Nombre del Producto:</label>
+                <input type="text" id="prod-nombre" class="input-moderno">
+            </div>
+            <div class="campo-form">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label style="margin-bottom: 0;">Categoría:</label>
+                    <button type="button" onclick="abrirModalGestionCategorias()"
+                        style="background: none; border: none; color: var(--color-dorado); font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline;">
+                        + Crear / Administrar Categorías
+                    </button>
+                </div>
+                <select id="prod-categoria" class="select-moderno"></select>
+            </div>
+            <div class="campo-form">
+                <label>Precio ($):</label>
+                <input type="number" id="prod-precio" class="input-moderno" step="0.5">
+            </div>
+            <div class="campo-form checkbox-inline">
+                <label><input type="checkbox" id="prod-disponible" checked> Disponible para venta</label>
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button type="button" class="btn-modal-confirmar" onclick="guardarProductoAdmin()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Confirmación para Eliminar Producto (Admin) -->
+    <div id="modal-confirmar-eliminar-producto" class="modal-fondo oculto">
+        <div class="modal-tarjeta" style="max-width: 460px; text-align: center;">
+            <div style="font-size: 46px; margin-bottom: 8px;">🗑️</div>
+            <h2 style="margin-bottom: 8px; color: #ef4444;">¿Eliminar Producto?</h2>
+            <p style="font-size: 15px; margin-bottom: 12px;">
+                ¿Está seguro de que desea retirar del catálogo el producto <strong id="lbl-eliminar-producto-nombre"
+                    style="color: var(--color-dorado);">--</strong>?
+            </p>
+            <div
+                style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 8px; padding: 12px; margin-bottom: 20px; text-align: left; font-size: 13px; color: var(--color-texto-secundario); line-height: 1.4;">
+                🛡️ <strong>Historial protegido:</strong> El producto dejará de mostrarse en el catálogo y en la
+                pantalla de cobro. Las ventas pasadas donde se vendió este producto conservarán todos sus datos, folios
+                y totales intactos.
+            </div>
+            <div class="modal-acciones" style="justify-content: center; gap: 14px;">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button type="button" class="btn-modal-confirmar" id="btn-confirmar-eliminar-prod"
+                    style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: #fff;"
+                    onclick="confirmarEliminarProducto()">
+                    🗑️ Sí, Eliminar Producto
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Usuario (Admin) -->
+    <div id="modal-usuario" class="modal-fondo oculto">
+        <div class="modal-tarjeta">
+            <h2 id="titulo-modal-usuario">Nuevo Usuario</h2>
+            <input type="hidden" id="usr-id">
+            <div class="campo-form">
+                <label>Nombre Completo:</label>
+                <input type="text" id="usr-nombre" class="input-moderno">
+            </div>
+            <div class="campo-form">
+                <label>Rol:</label>
+                <select id="usr-rol" class="select-moderno">
+                    <option value="CAJERO">Cajero</option>
+                    <option value="ADMINISTRADOR">Administrador</option>
+                </select>
+            </div>
+            <div class="campo-form">
+                <label>PIN (4 dígitos):</label>
+                <input type="password" id="usr-pin" class="input-moderno" maxlength="6"
+                    placeholder="Dejar en blanco si no cambia">
+            </div>
+            <div class="modal-acciones">
+                <button class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button class="btn-modal-confirmar" onclick="guardarUsuarioAdmin()">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Cambiar / Renovar Licencia -->
+    <div id="modal-cambiar-licencia" class="modal-fondo oculto">
+        <div class="modal-tarjeta">
+            <h2>Registrar Nueva Licencia</h2>
+            <p>Ingrese el nuevo código de activación emitido para esta terminal:</p>
+            <div class="campo-form">
+                <label>ID de Hardware:</label>
+                <div class="fila-hwid">
+                    <span id="modal-licencia-hwid" class="txt-hwid">RPOS-0000-0000-0000-0000</span>
+                    <button type="button" class="btn-chip-copiar" onclick="copiarHwidApp()">📋 Copiar</button>
+                </div>
+            </div>
+            <div class="campo-form">
+                <label>Código de Activación:</label>
+                <input type="text" id="modal-txt-clave-licencia" class="input-moderno input-mono"
+                    placeholder="RPOS-PERM-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false">
+            </div>
+            <div id="modal-error-licencia" class="mensaje-alerta oculto"></div>
+            <div class="modal-acciones">
+                <button class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button class="btn-modal-confirmar" onclick="guardarNuevaLicenciaDesdeModal()">Activar Clave</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Modificadores / Notas Rápidas por Producto en Carrito (RF-05) -->
+    <div id="modal-modificadores-producto" class="modal-fondo oculto">
+        <div class="modal-tarjeta">
+            <h2>🎂 Opciones y Modificadores</h2>
+            <p id="modal-modificadores-subtitulo"
+                style="color:var(--color-dorado); font-weight:600; margin-bottom:12px;">Producto</p>
+            <input type="hidden" id="modal-modificadores-prod-id" value="">
+
+            <label style="font-size:13px; color:var(--texto-secundario); margin-bottom:6px; display:block;">Opciones
+                rápidas de pastelería:</label>
+            <div class="grid-chips-modificadores">
+                <button type="button" class="chip-modificador"
+                    onclick="alternarChipModificador(this, 'Para regalo / Caja especial')">🎁 Para regalo</button>
+                <button type="button" class="chip-modificador"
+                    onclick="alternarChipModificador(this, 'Con velita de cumpleaños')">🕯️ Con velita</button>
+                <button type="button" class="chip-modificador"
+                    onclick="alternarChipModificador(this, 'Con dedicatoria')">✍️ Con dedicatoria</button>
+                <button type="button" class="chip-modificador"
+                    onclick="alternarChipModificador(this, 'Bien refrigerado')">❄️ Bien refrigerado</button>
+                <button type="button" class="chip-modificador"
+                    onclick="alternarChipModificador(this, 'Para llevar')">🥡 Para llevar</button>
+                <button type="button" class="chip-modificador"
+                    onclick="alternarChipModificador(this, 'Para consumir aquí')">🍽️ Para consumir aquí</button>
+                <button type="button" class="chip-modificador"
+                    onclick="alternarChipModificador(this, 'Incluir cubiertos')">🍴 Incluir cubiertos</button>
+                <button type="button" class="chip-modificador"
+                    onclick="alternarChipModificador(this, 'Fruta extra')">🍓 Fruta extra</button>
+                <button type="button" class="chip-modificador"
+                    onclick="alternarChipModificador(this, 'Chocolate extra')">🍫 Chocolate extra</button>
+                <button type="button" class="chip-modificador"
+                    onclick="alternarChipModificador(this, 'Leche deslactosada')">🥛 Leche deslactosada</button>
+            </div>
+
+            <div class="campo-form" style="margin-top:14px;">
+                <label>Notas adicionales o dedicatoria:</label>
+                <input type="text" id="modal-modificadores-texto" class="input-moderno"
+                    placeholder="Ej. Dedicatoria: '¡Feliz Cumpleaños!', velita rosa, rebanar...">
+            </div>
+
+            <div class="modal-acciones">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button type="button" class="btn-modal-confirmar" onclick="guardarModificadoresCarrito()">Guardar
+                    Opciones</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Gasto (RF-18, RF-25) -->
+    <div id="modal-editar-gasto" class="modal-fondo oculto">
+        <div class="modal-tarjeta">
+            <h2>✏️ Modificar Gasto (Admin)</h2>
+            <p>Corrija el motivo o monto del gasto capturado:</p>
+            <input type="hidden" id="modal-editar-gasto-id" value="">
+            <div class="campo-form">
+                <label>Motivo:</label>
+                <input type="text" id="modal-editar-gasto-motivo" class="input-moderno"
+                    placeholder="Ej. Compra de frutas frescas o empaques">
+            </div>
+            <div class="campo-form">
+                <label>Monto ($):</label>
+                <input type="number" id="modal-editar-gasto-monto" class="input-moderno" step="0.50" min="0"
+                    placeholder="0.00">
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button type="button" class="btn-modal-confirmar" onclick="guardarEdicionGastoAdmin()">Guardar
+                    Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Modificar Valores de Corte (RF-25) -->
+    <div id="modal-editar-corte" class="modal-fondo oculto">
+        <div class="modal-tarjeta">
+            <h2>Ajustar Valor del efectivo</h2>
+            <p>Modifique el fondo de apertura o el conteo de efectivo del cajero:</p>
+            <input type="hidden" id="modal-editar-corte-turno-id" value="">
+            <div class="campo-form">
+                <label>Fondo Inicial de Apertura ($):</label>
+                <input type="number" id="modal-editar-corte-apertura" class="input-moderno" step="1.0" min="0"
+                    placeholder="0.00">
+            </div>
+            <div class="campo-form">
+                <label>Efectivo Contado Declarado ($):</label>
+                <input type="number" id="modal-editar-corte-contado" class="input-moderno" step="1.0" min="0"
+                    placeholder="0.00">
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+                <button type="button" class="btn-modal-confirmar" onclick="guardarValoresCorteAdmin()">Actualizar
+                    Corte</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Anular Venta con Motivo (RF-14) -->
+    <div id="modal-anular-venta" class="modal-fondo oculto">
+        <div class="modal-tarjeta">
+            <h2>⚠️ Anular Venta</h2>
+            <p id="modal-anular-venta-info" style="color:var(--color-dorado); font-weight:600;">Folio #-- | Total: $0.00
+            </p>
+            <input type="hidden" id="modal-anular-venta-id" value="">
+            <div class="campo-form">
+                <label>Motivo de la anulación:</label>
+                <input type="text" id="modal-anular-venta-motivo" class="input-moderno"
+                    placeholder="Ej. Error de captura, cliente cambió de pastel...">
+            </div>
+            <div class="modal-acciones">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Volver</button>
+                <button type="button" class="btn-eliminar-item"
+                    style="height:44px; padding:0 20px; font-weight:700; border-radius:8px; width:auto;"
+                    onclick="confirmarAnulacionVentaAdmin()">Confirmar Anulación</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Gestión y Creación de Categorías -->
+    <div id="modal-gestion-categorias" class="modal-fondo oculto">
+        <div class="modal-tarjeta modal-categorias-tamano">
+            <div class="modal-cabecera-cat">
+                <div class="modal-titulo-bloque-cat">
+                    <span class="modal-icono-categoria">📁</span>
+                    <div>
+                        <h2>Gestor de Categorías</h2>
+                        <span class="modal-subtitulo-categoria">Cree y organice las secciones del menú para agrupar sus
+                            productos</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-cerrar-x" onclick="cerrarModales()">✕</button>
+            </div>
+
+            <!-- Formulario de Creación de Categoría -->
+            <div class="card-crear-categoria">
+                <h3 class="subtitulo-card-cat"><span>＋</span> Nueva Categoría</h3>
+                <div class="form-fila-crear-cat">
+                    <div class="campo-nombre-cat" style="flex: 1;">
+                        <label>Nombre de la Categoría</label>
+                        <input type="text" id="txt-nueva-cat-nombre" class="input-moderno"
+                            placeholder="Ej. Postres, Especiales, Desayunos..." maxlength="30">
+                    </div>
+                    <button type="button" class="btn-agregar-categoria" onclick="guardarNuevaCategoria()">
+                        <span>＋</span> Agregar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Listado de Categorías Registradas -->
+            <div class="bloque-lista-categorias">
+                <div class="cabecera-lista-cat">
+                    <span class="titulo-conteo-cat">Categorías Registradas (<span
+                            id="conteo-categorias-total">0</span>)</span>
+                    <span class="hint-lista-cat">Disponibles en el mostrador y en alta de productos</span>
+                </div>
+                <div class="tabla-scroll-categorias">
+                    <table class="tabla-moderna" id="tabla-gestion-categorias">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th style="width: 140px; text-align: center;">Productos</th>
+                                <th style="width: 100px; text-align: center;">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-gestion-categorias">
+                            <!-- Filas dinámicas -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-acciones" style="margin-top: 18px;">
+                <button type="button" class="btn-cancelar" onclick="cerrarModales()">Listo / Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast / Notificaciones Flotantes -->
+    <div id="contenedor-notificaciones"></div>
+
+    <!-- Scripts de la Aplicación Vanilla -->
+    <script src="js/puente_cliente.js"></script>
+    <script src="js/estado.js"></script>
+    <script src="js/app.js"></script>
+<aside role="note" style="position:fixed;right:12px;bottom:12px;z-index:9999;max-width:calc(100vw - 24px);background:#162a42;color:#fff;padding:8px 12px;border-radius:8px;font:14px system-ui;">Demo local · PIN de cajero 0000 · <a style="color:#a7edff" href="../../">Ver demos</a></aside></body>
+
+</html>

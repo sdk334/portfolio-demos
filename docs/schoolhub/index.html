@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SchoolHub · Registro de alumnos</title>
+<link rel="stylesheet" href="../site.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<main>
+<header>
+<a href="../">Demos</a>
+<h1>SchoolHub</h1>
+<p>Explora el registro de alumnos con datos ficticios. Los cambios se guardan en este navegador.</p>
+</header>
+<section class="card">
+<h2 id="form-title">Registrar alumno</h2>
+<form id="student-form" class="actions" aria-labelledby="form-title">
+<div><label for="number">Boleta</label><input required id="number" name="number" pattern="[0-9]{6}" inputmode="numeric" maxlength="6" title="Seis dígitos"></div>
+<div><label for="name">Nombre</label><input required id="name" name="name" maxlength="60"></div>
+<div><label for="group">Grupo</label><select id="group" name="group"><option>1-A</option><option>1-B</option><option>2-A</option></select></div>
+<button type="submit">Guardar</button>
+<button class="secondary" type="button" id="cancel" hidden>Cancelar edición</button>
+</form>
+<p id="status" role="status"></p>
+<div class="actions">
+<div><label for="search">Buscar por nombre o boleta</label><input type="search" id="search"></div>
+<button class="secondary" type="button" id="reset">Restablecer datos</button>
+</div>
+<div class="scroll">
+<table aria-label="Alumnos"><thead><tr><th>Boleta</th><th>Nombre</th><th>Grupo</th><th>Acciones</th></tr></thead><tbody id="students"></tbody></table>
+</div>
+<p id="empty" hidden>Sin alumnos para esta búsqueda.</p>
+</section>
+</main>
+</body>
+</html>

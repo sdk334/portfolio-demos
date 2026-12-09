@@ -1,0 +1,17 @@
+$ make
+Compilación con GCC completada.
+
+$ ./monitor_iot
+=== Sistema de Monitoreo IoT Iniciado ===
+
+[GATEWAY] Procesando datos del Nodo ID: 100
+>> Temp: 16.00 C | Hum: 71.00% | TS: 1796844676
+------------------------------------------
+[GATEWAY] Procesando datos del Nodo ID: 101
+⚠️ ALERTA: Temperatura crítica detectada!
+>> Temp: 40.00 C | Hum: 73.00% | TS: 1796844677
+------------------------------------------
+[GATEWAY] Procesando datos del Nodo ID: 102
+⚠️ ALERTA: Temperatura crítica detectada!
+>> Temp: 37.00 C | Hum: 78.00% | TS: 1796844678
+------------------------------------------

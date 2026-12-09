@@ -1,0 +1,2652 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CNC Basic v1.0 - Interfaz de Control CNC Educativa</title>
+  <meta name="description"
+    content="Interfaz didáctica de control numérico computarizado (CNC) basada en firmware GRBL v1.1 para Trabajo Terminal (ESCOM - IPN).">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <!-- Font Awesome CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="theme-dark">
+
+  <!-- ================= TOP MENUBAR ================= -->
+  <header class="app-menubar" id="main-menubar">
+    <nav class="menu-nav">
+      <div class="menu-item" id="menu-archivo">
+        <button class="menu-btn" type="button">Archivo</button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" id="btn-menu-open-file"
+            title="RF-02 / C.U-02-01: Carga y parsea un archivo de código G (.nc, .gcode, .gc, .ngc, .tap) desde disco"><i
+              class="fa-solid fa-folder-open"></i> Abrir Archivo G-Code... <span class="shortcut">Ctrl+O</span></button>
+          <button class="dropdown-item" id="btn-menu-load-sample"
+            title="Carga el programa de prueba didáctico de corte láser (corte laser.nc)"><i
+              class="fa-solid fa-file-code"></i> Cargar corte laser.nc (Demo)</button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" id="btn-menu-save-gcode"
+            title="Guarda o exporta el programa de código G actual con sus modificaciones"><i
+              class="fa-solid fa-floppy-disk"></i> Guardar G-Code <span class="shortcut">Ctrl+S</span></button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" id="btn-menu-historial"
+            title="RF-10 / C.U-06-03: Muestra el historial completo de trabajos, tiempos de ejecución y estado de las piezas"><i
+              class="fa-solid fa-clock-rotate-left"></i> Historial de Trabajos Realizados</button>
+        </div>
+      </div>
+
+      <div class="menu-item" id="menu-editar">
+        <button class="menu-btn" type="button">Editar</button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" id="btn-menu-clear-gcode"
+            title="Limpia el código G activo y libera la memoria del visualizador"><i class="fa-solid fa-eraser"></i>
+            Limpiar Programa</button>
+          <button class="dropdown-item" id="btn-menu-clear-console"
+            title="RF-08: Limpia el historial textual de la consola serial interactiva"><i
+              class="fa-solid fa-trash-can"></i> Limpiar Consola Serial</button>
+        </div>
+      </div>
+
+      <div class="menu-item" id="menu-maquina">
+        <button class="menu-btn" type="button">Máquina</button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" id="btn-menu-homing"
+            title="RF-06 / C.U-05-01: Ejecuta la secuencia de búsqueda de finales de carrera físicos ($H)"><i
+              class="fa-solid fa-house"></i> Ciclo de Homing ($H)</button>
+          <button class="dropdown-item" id="btn-menu-unlock"
+            title="Desbloquea el interbloqueo de alarma de seguridad de GRBL ($X)"><i class="fa-solid fa-lock-open"></i>
+            Desbloquear Alarma ($X)</button>
+          <button class="dropdown-item" id="btn-menu-reset-grbl"
+            title="Envía byte de reinicio por software a GRBL (0x18 / Ctrl+X)"><i class="fa-solid fa-rotate-right"></i>
+            Reset Software (Ctrl+X)</button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" id="btn-menu-goto-origin"
+            title="RF-05 / C.U-05-02: Mueve rápidamente la máquina al origen de trabajo activo (G0 X0 Y0 Z0)"><i
+              class="fa-solid fa-location-crosshairs"></i> Ir a Cero Pieza (G0 X0 Y0 Z0)</button>
+        </div>
+      </div>
+
+      <div class="menu-item" id="menu-herramientas">
+        <button class="menu-btn" type="button">Herramientas</button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" id="btn-menu-adjust-feed"
+            title="Ajusta o acelera la velocidad de avance F (Feedrate) del programa cargado"><i
+              class="fa-solid fa-gauge-simple-high"></i> Ajustar Velocidad de Avance (Feedrate F)...</button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" id="btn-menu-select-tool"
+            title="Conmuta entre fresa CNC de corte, lápiz de trazado y diodo láser con modelos 3D dedicados"><i
+              class="fa-solid fa-pen-ruler"></i> Tipo de Herramienta (Fresa / Lápiz)...</button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" id="btn-menu-heightmap"
+            title="Ajustes de sondeo y compensación de altura de superficie"><i class="fa-solid fa-layer-group"></i>
+            Mapa de Alturas (Auto-Level)</button>
+          <button class="dropdown-item" id="btn-menu-calibration"
+            title="RF-14 / C.U-05-05: Asistente didáctico de cálculo y ajuste de pasos/mm ($100, $101, $102)"><i
+              class="fa-solid fa-ruler-combined"></i> Asistente de Calibración Pasos/mm</button>
+          <button class="dropdown-item" id="btn-menu-macros"
+            title="Atajos para macros G-Code preconfigurados por el operador"><i class="fa-solid fa-bolt"></i> Comandos
+            Rápidos de Usuario</button>
+        </div>
+      </div>
+
+      <div class="menu-item" id="menu-vista">
+        <button class="menu-btn" type="button">Vista</button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" id="btn-menu-view-xy"
+            title="RF-04 / C.U-03-01: Proyección ortogonal superior del plano de trabajo XY"><i
+              class="fa-solid fa-vector-square"></i> Vista XY (Planta)</button>
+          <button class="dropdown-item" id="btn-menu-view-xz"
+            title="RF-04: Proyección ortogonal frontal del plano de trabajo XZ"><i
+              class="fa-solid fa-bars-staggered"></i> Vista XZ (Frontal)</button>
+          <button class="dropdown-item" id="btn-menu-view-3d"
+            title="RF-04 / C.U-03-02: Vista 3D isométrica orbital interactiva con rotación y zoom"><i
+              class="fa-solid fa-cube"></i> Vista 3D Isométrica</button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" id="btn-menu-toggle-grid"
+            title="Muestra u oculta la cuadrícula milimétrica de referencia de la mesa"><i
+              class="fa-solid fa-border-all"></i> Alternar Cuadrícula</button>
+          <button class="dropdown-item" id="btn-menu-fullscreen"
+            title="Alterna el modo inmersivo de pantalla completa (F11)"><i class="fa-solid fa-expand"></i> Pantalla
+            Completa <span class="shortcut">F11</span></button>
+        </div>
+      </div>
+
+      <div class="menu-item" id="menu-ayuda">
+        <button class="menu-btn" type="button">Ayuda</button>
+        <div class="dropdown-menu">
+          <button class="dropdown-item" id="btn-menu-tutorial"
+            title="RNF-06 / C.U-06-05: Guía interactiva guiada de 5 pasos para alumnos de nuevo ingreso (MSJ_29)"><i
+              class="fa-solid fa-graduation-cap"></i> Tutorial de Bienvenida (Primer Uso)...</button>
+          <button class="dropdown-item" id="btn-menu-gcode-dict"
+            title="RF-12 / C.U-02-04: Diccionario didáctico con la definición y sintaxis de cada comando G y M"><i
+              class="fa-solid fa-book-bookmark"></i> Diccionario G-Code Interactivo</button>
+          <button class="dropdown-item" id="btn-menu-manual"
+            title="Manual didáctico y guía de operación segura de máquinas CNC"><i class="fa-solid fa-book-open"></i>
+            Guía Rápida de Operación CNC</button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item" id="btn-menu-about"
+            title="Créditos del Trabajo Terminal 2026-B072 (ESCOM - IPN)"><i class="fa-solid fa-circle-info"></i> Acerca
+            de CNC Basic v1.0 (TT ESCOM)</button>
+        </div>
+      </div>
+    </nav>
+    <div class="menubar-right">
+      <button class="btn-lang-toggle" id="btn-lang-toggle" title="Cambiar Idioma / Switch Language (ES/EN)"><i
+          class="fa-solid fa-language"></i> <span id="lbl-current-lang">ES</span></button>
+      <div class="window-titlebar-controls" id="window-titlebar-controls" title="Controles de Ventana">
+        <button class="btn-win-control btn-win-min" id="btn-win-min" title="Minimizar"><i class="fa-solid fa-minus"></i></button>
+        <button class="btn-win-control btn-win-restore" id="btn-win-restore" title="Salir de Pantalla Completa (F11)"><i class="fa-solid fa-compress" id="icon-win-restore"></i></button>
+        <button class="btn-win-control btn-win-close" id="btn-win-close" title="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= TOP HEADER STATUS BAR ================= -->
+  <section class="app-statusbar" id="main-statusbar">
+    <div class="statusbar-left">
+      <!-- Big E-STOP Button -->
+      <button class="btn-estop" id="btn-estop" title="Parada de Emergencia Inmediata">
+        <i class="fa-solid fa-hand estop-icon"></i> E-STOP
+      </button>
+
+      <!-- Serial Port Dropdown Pill -->
+      <div class="status-pill pill-port" id="pill-serial-port">
+        <span class="indicator-dot dot-connected" id="port-status-dot"></span>
+        <select class="port-select" id="select-com-port" title="Puerto COM detectado">
+          <option value="" disabled selected>Buscando puertos...</option>
+        </select>
+        <button class="btn-refresh-port" id="btn-refresh-ports" type="button" title="Actualizar puertos COM">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </button>
+      </div>
+
+      <!-- Machine State Pill -->
+      <div class="status-pill pill-state" id="pill-machine-state">
+        <span class="indicator-dot dot-idle" id="state-status-dot"></span>
+        <span class="state-label" id="lbl-machine-state">IDLE</span>
+      </div>
+
+      <!-- Quick Unlock Alarm Button ($X) -->
+      <button class="btn-quick-unlock hidden" id="btn-quick-unlock" title="Desbloquear Alarma de Seguridad ($X)">
+        <i class="fa-solid fa-lock-open"></i> DESBLOQUEAR ($X)
+      </button>
+
+      <!-- Limits Pill -->
+      <div class="status-pill pill-limits" id="pill-limits-state" title="Estado de sensores de límite fin de carrera">
+        <span class="indicator-dot dot-off" id="limits-status-dot"></span>
+        <span class="limits-label" id="lbl-limits-state">Límites: OFF</span>
+      </div>
+    </div>
+
+    <div class="statusbar-right">
+      <div class="app-branding">
+        <span class="brand-title">CNC Basic</span>
+        <span class="brand-version">v1.0</span>
+      </div>
+      <button class="btn-config" id="btn-open-config" title="Configuración del Sistema">
+        <i class="fa-solid fa-gear gear-icon"></i> Config
+      </button>
+    </div>
+  </section>
+
+  <!-- ================= MAIN WORKSPACE GRID ================= -->
+  <main class="app-workspace">
+
+    <!-- LEFT COLUMN: VISUALIZER + BOTTOM PANELS -->
+    <div class="workspace-center">
+
+      <!-- 2D / 3D CANVAS VISUALIZER CONTAINER -->
+      <section class="visualizer-container" id="visualizer-container">
+        <!-- Floating Tool Position Badge (Top-Left) -->
+        <div class="overlay-floating-badge badge-pos" id="badge-tool-pos">
+          <span class="badge-title" id="lbl-badge-tool-title">POSICIÓN HERRAMIENTA (FRESA)</span>
+          <span class="badge-coords">X:<b id="v-tool-x">0.0</b> Y:<b id="v-tool-y">0.0</b> Z:<b
+              id="v-tool-z">0.0</b></span>
+        </div>
+
+        <!-- Cubo de Navegación 3D (ViewCube) para orientarse y moverse en los 3 ejes -->
+        <div class="viewcube-container" id="viewcube-container"
+          title="Cubo de Navegación 3D - Clic en caras o arrastre para orbitar en los 3 ejes (X, Y, Z)">
+          <div class="viewcube-stage" id="viewcube-stage">
+            <div class="viewcube-cube" id="viewcube-cube">
+              <div class="viewcube-face face-top" data-face="top" title="Vista Superior (Plano XY)">
+                <span>SUP</span>
+                <span class="sub-label">XY</span>
+              </div>
+              <div class="viewcube-face face-front" data-face="front" title="Vista Frontal (Eje Z / XZ)">
+                <span>FRO</span>
+                <span class="sub-label">XZ</span>
+              </div>
+              <div class="viewcube-face face-right" data-face="right" title="Vista Lateral Derecha (YZ)">
+                <span>DER</span>
+                <span class="sub-label">YZ</span>
+              </div>
+              <div class="viewcube-face face-back" data-face="back" title="Vista Trasera">
+                <span>TRA</span>
+              </div>
+              <div class="viewcube-face face-left" data-face="left" title="Vista Lateral Izquierda">
+                <span>IZQ</span>
+              </div>
+              <div class="viewcube-face face-bottom" data-face="bottom" title="Vista Inferior">
+                <span>INF</span>
+              </div>
+            </div>
+          </div>
+          <div class="viewcube-toolbar">
+            <button class="vc-action-btn" id="vc-btn-iso" title="Vista Isométrica 3D"><i class="fa-solid fa-cube"></i>
+              3D</button>
+            <button class="vc-action-btn" id="vc-btn-xy" title="Plano Superior XY">XY</button>
+            <button class="vc-action-btn" id="vc-btn-xz" title="Plano Frontal XZ (Eje Z)">XZ</button>
+            <button class="vc-action-btn" id="vc-btn-zscale" title="Realzar Profundidad del Eje Z">Z: <b
+                id="vc-lbl-zscale">1.5x</b></button>
+          </div>
+        </div>
+
+        <!-- Floating Legend Badge (Top-Right, debajo del ViewCube) -->
+        <div class="overlay-floating-badge badge-legend" id="badge-legend">
+          <div class="legend-row">
+            <span class="legend-line line-cut" id="legend-line-pending"></span>
+            <span class="legend-text" id="lbl-legend-pending">Por recorrer</span>
+          </div>
+          <div class="legend-row" id="legend-row-traversed">
+            <span class="legend-line line-cut-done" id="legend-line-done"></span>
+            <span class="legend-text" id="lbl-legend-done">Ya recorrido</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-line line-rapid"></span>
+            <span class="legend-text">Rápido (G0)</span>
+          </div>
+          <div class="legend-row">
+            <i class="fa-solid fa-bore-hole legend-symbol icon-tool" id="legend-icon-tool"></i>
+            <span class="legend-text" id="legend-text-tool">Fresa CNC</span>
+          </div>
+          <div class="legend-row">
+            <i class="fa-solid fa-circle-dot legend-symbol icon-origin"></i>
+            <span class="legend-text">Origen WCS</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-symbol icon-bed"></span>
+            <span class="legend-text">Mesa Máquina</span>
+          </div>
+          <div class="legend-row" id="legend-row-exceso" style="display: none;">
+            <span class="legend-line line-cut-oob"></span>
+            <span class="legend-text" style="color: #dc2626; font-weight: bold;">Exceso Límites</span>
+          </div>
+        </div>
+
+        <!-- HTML5 Interactive Canvas -->
+        <div class="canvas-wrapper">
+          <canvas id="cnc-canvas"></canvas>
+          <!-- Banner de alerta por desbordamiento de límites de la máquina -->
+          <div class="out-of-bounds-banner hidden" id="banner-limites-maquina">
+            <div class="oob-content">
+              <i class="fa-solid fa-triangle-exclamation oob-icon"></i>
+              <div class="oob-text">
+                <span class="oob-title">¡ALERTA DE LÍMITES CNC! El modelo sobrepasa el área física de trabajo</span>
+                <span class="oob-desc" id="lbl-limites-detalle">Pieza: [0 a 0 mm] | Límite Máquina ($130/$131): 300 ×
+                  200 mm</span>
+              </div>
+            </div>
+            <button class="oob-close-btn" id="btn-cerrar-alerta-limites" type="button"
+              title="Ocultar advertencia">&times;</button>
+          </div>
+        </div>
+
+        <!-- Canvas Bottom-Left Overlay -->
+        <div class="overlay-bottom-left" id="overlay-view-info">
+          <span>Vista: <b id="lbl-view-mode">XY</b></span>
+          <span class="divider">·</span>
+          <span>Zoom: <b id="lbl-view-zoom">100%</b></span>
+          <span class="divider">·</span>
+          <span>Eje Z: <b id="lbl-view-zscale">1.5x</b></span>
+        </div>
+
+        <!-- Canvas Bottom-Right Telemetry Overlay -->
+        <div class="overlay-bottom-right" id="overlay-telemetry">
+          <span>Buffer: <b id="tele-buffer">13 / 13</b></span>
+          <span class="divider">|</span>
+          <span>FPS: <b id="tele-fps">60</b></span>
+          <span class="divider">|</span>
+          <span>Vértices: <b id="tele-vertices">4820</b></span>
+          <span class="divider">|</span>
+          <span id="tele-time-info"><b id="tele-elapsed">00:00:13</b> / <b id="tele-total">00:08:45</b></span>
+        </div>
+
+        <!-- Visualizer Bottom Control Bar -->
+        <div class="visualizer-controls-bar">
+          <div class="viz-btn-group view-modes">
+            <button class="viz-btn active" id="btn-view-xy">XY</button>
+            <button class="viz-btn" id="btn-view-xz">XZ</button>
+            <button class="viz-btn" id="btn-view-3d">3D</button>
+            <button class="viz-btn" id="btn-view-orbit" title="Modo Órbita 3D"><i class="fa-solid fa-arrows-spin"></i>
+              Órbita 3D</button>
+          </div>
+
+          <div class="viz-btn-group zoom-controls">
+            <button class="viz-btn" id="btn-zoom-in"><i class="fa-solid fa-magnifying-glass-plus"></i> Zoom +</button>
+            <button class="viz-btn" id="btn-zoom-out"><i class="fa-solid fa-magnifying-glass-minus"></i> Zoom -</button>
+            <button class="viz-btn" id="btn-zoom-reset"><i class="fa-solid fa-arrows-rotate"></i> Reset</button>
+          </div>
+
+          <div class="viz-tabs">
+            <button class="viz-tab active" id="tab-trayectoria"><i class="fa-solid fa-route"></i> Trayectoria</button>
+            <button class="viz-tab" id="tab-herramienta" title="Cambiar tipo de herramienta activa"><i
+                class="fa-solid fa-screwdriver-wrench"></i> <span id="lbl-tab-tool-prefix">Herramienta:</span> <b
+                id="lbl-nombre-herramienta">Fresa CNC</b> <i class="fa-solid fa-caret-down"></i></button>
+          </div>
+
+          <div class="loaded-file-indicator">
+            <i class="fa-solid fa-file-code file-icon"></i>
+            <span class="file-label">ARCHIVO:</span>
+            <span class="file-name" id="lbl-loaded-filename">Ninguno</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM SPLIT: 1) G-CODE, 2) CONSOLA SERIAL, 3) CONTROL DE EJECUCIÓN (SEPARADOS Y VISIBLES SIMULTÁNEAMENTE) -->
+      <section class="bottom-split-panel">
+
+        <!-- 1. Panel Independiente de G-CODE -->
+        <div class="panel-box panel-code-standalone">
+          <div class="panel-title-bar">
+            <span><i class="fa-solid fa-code text-cyan"></i> PROGRAMA G-CODE</span>
+            <div class="gcode-header-tools">
+              <button class="btn-header-clean" id="btn-gcode-add-line" title="Añadir nueva línea (Insert)">
+                <i class="fa-solid fa-plus text-cyan"></i> Añadir
+              </button>
+              <button class="btn-header-clean" id="btn-gcode-edit-line" title="Editar línea seleccionada (Doble clic o F2)">
+                <i class="fa-solid fa-pen-to-square"></i> Editar
+              </button>
+              <button class="btn-header-clean" id="btn-gcode-delete-lines" title="Borrar línea o líneas seleccionadas (Supr)">
+                <i class="fa-solid fa-trash-can text-red"></i> Borrar
+              </button>
+              <button class="btn-header-clean" id="btn-gcode-delete-range" title="Borrar un rango numérico de líneas">
+                <i class="fa-solid fa-scissors"></i> Rango
+              </button>
+              <button class="btn-header-clean" id="btn-gcode-full-editor" title="Abrir editor de texto completo de Código G">
+                <i class="fa-solid fa-file-pen"></i> Editor
+              </button>
+              <button class="btn-header-clean" id="btn-adjust-feedrate"
+                title="Ajustar o acelerar la velocidad de avance (F) del código G"><i
+                  class="fa-solid fa-gauge-simple-high"></i> Velocidad F</button>
+              <span class="panel-badge-info" id="lbl-gcode-count">0 líneas</span>
+            </div>
+          </div>
+          <div class="gcode-editor-viewport" id="gcode-list-viewport" tabindex="0" title="Lista de Código G: Haga clic para seleccionar, Shift/Ctrl+Clic para seleccionar varias, Doble clic para editar, Supr para borrar">
+            <ul class="gcode-lines-list" id="gcode-lines-container">
+              <!-- Líneas G-code cargadas dinámicamente -->
+            </ul>
+          </div>
+          <!-- Barra de Entrada MDI -->
+          <div class="mdi-bar">
+            <span class="mdi-prefix">MDI&gt;</span>
+            <input type="text" class="mdi-input" id="mdi-input-cmd" value="G0 X0 Y0"
+              placeholder="Comando G-code (G0 X0, G91...)">
+            <button class="btn-mdi-send" id="btn-mdi-send" title="Enviar comando MDI"><i
+                class="fa-solid fa-paper-plane"></i> ENVIAR</button>
+          </div>
+        </div>
+
+        <!-- 2. Panel Independiente de CONSOLA SERIAL (GRBL) -->
+        <div class="panel-box panel-console-standalone">
+          <div class="panel-title-bar">
+            <span><i class="fa-solid fa-terminal text-cyan"></i> CONSOLA SERIAL</span>
+            <button class="btn-header-clean" id="btn-quick-clean-console" title="Limpiar bitácora serial"><i
+                class="fa-solid fa-eraser"></i> Limpiar</button>
+          </div>
+          <div class="console-viewport" id="console-output">
+            <div class="console-line c-system">[CONEXIÓN] Puerto COM3 abierto a 115200 baudios.</div>
+            <div class="console-line c-grbl">Grbl 1.1h ['$' for help]</div>
+            <div class="console-line c-info">[MSG:'$H'|'$X' to unlock]</div>
+            <div class="console-line c-ok">&gt; $G</div>
+            <div class="console-line c-grbl">[GC:G0 G54 G17 G21 G90 G94 M5 M9 T0 F0 S0]</div>
+            <div class="console-line c-ok">ok</div>
+          </div>
+          <!-- Barra de Entrada Serial Directa -->
+          <div class="console-input-bar">
+            <span class="mdi-prefix">&gt;</span>
+            <input type="text" class="mdi-input" id="console-cmd-input" placeholder="Comando directo (?, $$, $X...)">
+            <button class="btn-mdi-send" id="btn-console-send" title="Enviar comando a GRBL"><i
+                class="fa-solid fa-paper-plane"></i> ENVIAR</button>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- SEPARADOR / RESIZER REDIMENSIONABLE LATERAL (AJUSTE HACIA LA DERECHA) -->
+    <div class="sidebar-resizer" id="sidebar-resizer"
+      title="Arrastrar para ajustar ancho hacia la derecha | Doble clic para tamaño rápido">
+      <div class="resizer-handle-line"></div>
+      <button class="btn-resizer-toggle" id="btn-toggle-sidebar" title="Ocultar / Mostrar panel lateral">
+        <i class="fa-solid fa-chevron-right" id="icon-toggle-sidebar"></i>
+      </button>
+    </div>
+
+    <!-- RIGHT COLUMN: DRO & MANUAL MACHINE CONTROLS -->
+    <aside class="workspace-sidebar" id="main-sidebar">
+
+      <!-- DRO: POSICIÓN ACTUAL -->
+      <section class="sidebar-block dro-block" id="block-dro">
+        <div class="sidebar-header collapsible" title="Clic para colapsar / expandir">
+          <span class="title-cyan"><i class="fa-solid fa-crosshairs"></i> DRO</span>
+          <span class="header-divider">—</span>
+          <span class="title-sub">POSICIÓN ACTUAL</span>
+          <i class="fa-solid fa-chevron-down block-toggle-chevron"></i>
+        </div>
+
+        <div class="dro-axes-container">
+          <!-- EJE X -->
+          <div class="dro-axis-row" id="dro-row-x">
+            <div class="axis-badge">X</div>
+            <div class="axis-readout">
+              <div class="coord-value-big" id="dro-val-x">0.000</div>
+              <div class="coord-subtext">M: <span id="dro-mach-x">0.000</span></div>
+            </div>
+            <button class="btn-zero-axis" id="btn-zero-x" title="Poner eje X en cero">0</button>
+          </div>
+
+          <!-- EJE Y -->
+          <div class="dro-axis-row" id="dro-row-y">
+            <div class="axis-badge">Y</div>
+            <div class="axis-readout">
+              <div class="coord-value-big" id="dro-val-y">0.000</div>
+              <div class="coord-subtext">M: <span id="dro-mach-y">0.000</span></div>
+            </div>
+            <button class="btn-zero-axis" id="btn-zero-y" title="Poner eje Y en cero">0</button>
+          </div>
+
+          <!-- EJE Z -->
+          <div class="dro-axis-row" id="dro-row-z">
+            <div class="axis-badge">Z</div>
+            <div class="axis-readout">
+              <div class="coord-value-big" id="dro-val-z">0.000</div>
+              <div class="coord-subtext">M: <span id="dro-mach-z">0.000</span></div>
+            </div>
+            <button class="btn-zero-axis" id="btn-zero-z" title="Poner eje Z en cero">0</button>
+          </div>
+        </div>
+
+        <!-- Zero Buttons Group -->
+        <div class="dro-actions-row">
+          <button class="btn-secondary-action" id="btn-zero-xy"><i class="fa-solid fa-bullseye"></i> ZERO XY</button>
+          <button class="btn-secondary-action" id="btn-zero-z-action"><i class="fa-solid fa-bullseye"></i> ZERO
+            Z</button>
+          <button class="btn-secondary-action" id="btn-zero-all"><i class="fa-solid fa-bullseye"></i> ZERO ALL</button>
+        </div>
+      </section>
+
+      <!-- JOG MANUAL -->
+      <section class="sidebar-block jog-block" id="block-jog">
+        <div class="sidebar-header collapsible" title="Clic para colapsar / expandir">
+          <i class="fa-solid fa-gamepad header-icon"></i>
+          <span class="title-sub">JOG MANUAL</span>
+          <i class="fa-solid fa-chevron-down block-toggle-chevron"></i>
+        </div>
+
+        <div class="jog-content">
+          <!-- Directional Jog Pads -->
+          <div class="jog-pads-container">
+            <!-- XY D-Pad -->
+            <div class="dpad-xy">
+              <div class="dpad-cell"></div>
+              <button class="jog-btn jog-up" id="btn-jog-y-plus" title="Y+ Adelante"><i
+                  class="fa-solid fa-arrow-up"></i></button>
+              <div class="dpad-cell"></div>
+
+              <button class="jog-btn jog-left" id="btn-jog-x-minus" title="X- Izquierda"><i
+                  class="fa-solid fa-arrow-left"></i></button>
+              <button class="jog-btn jog-home-center" id="btn-jog-home" title="Home ($H): Regresar todos los ejes a casa con confirmación de finales de carrera"><i class="fa-solid fa-house"></i></button>
+              <button class="jog-btn jog-right" id="btn-jog-x-plus" title="X+ Derecha"><i
+                  class="fa-solid fa-arrow-right"></i></button>
+
+              <div class="dpad-cell"></div>
+              <button class="jog-btn jog-down" id="btn-jog-y-minus" title="Y- Atrás"><i
+                  class="fa-solid fa-arrow-down"></i></button>
+              <div class="dpad-cell"></div>
+            </div>
+
+            <!-- Z Column Pad -->
+            <div class="dpad-z">
+              <button class="jog-btn jog-z-up" id="btn-jog-z-plus" title="Z+ Subir Herramienta">Z+ <i
+                  class="fa-solid fa-chevron-up"></i></button>
+              <div class="dpad-z-label">Z</div>
+              <button class="jog-btn jog-z-down" id="btn-jog-z-minus" title="Z- Bajar Herramienta">Z- <i
+                  class="fa-solid fa-chevron-down"></i></button>
+            </div>
+          </div>
+
+          <!-- Step Increments -->
+          <div class="jog-increments-row">
+            <button class="step-btn" data-step="0.01">0.01</button>
+            <button class="step-btn active" data-step="0.1">0.1</button>
+            <button class="step-btn" data-step="1">1</button>
+            <button class="step-btn" data-step="10">10</button>
+          </div>
+
+          <!-- Homing & Limit Switches Confirmation -->
+          <div class="jog-home-row">
+            <button type="button" class="btn-jog-home-action" id="btn-jog-home-all"
+              title="Ejecuta el ciclo de Homing ($H) regresando los ejes Z, X, Y a casa hasta activar y confirmar los finales de carrera">
+              <i class="fa-solid fa-house"></i> <span id="lbl-jog-home-btn">HOME ($H)</span>
+            </button>
+            <div class="jog-endstops-status" title="Estado de confirmación de finales de carrera por eje">
+              <span class="endstop-pill" id="fc-badge-x"><i class="fa-solid fa-circle-dot"></i> FC-X</span>
+              <span class="endstop-pill" id="fc-badge-y"><i class="fa-solid fa-circle-dot"></i> FC-Y</span>
+              <span class="endstop-pill" id="fc-badge-z"><i class="fa-solid fa-circle-dot"></i> FC-Z</span>
+            </div>
+          </div>
+          <div style="display:none">
+          </div>
+
+        </div>
+      </section>
+
+      <!-- OVERRIDE DE AVANCE (independiente del JOG) -->
+      <section class="sidebar-block override-block" id="block-override">
+        <div class="sidebar-header collapsible" title="Clic para colapsar / expandir">
+          <i class="fa-solid fa-gauge-high header-icon"></i>
+          <span class="title-sub">OVERRIDE DE AVANCE</span>
+          <i class="fa-solid fa-chevron-down block-toggle-chevron"></i>
+        </div>
+
+        <div class="override-content">
+          <div class="jog-speed-control">
+            <div class="speed-label-row">
+              <span class="speed-txt">Vel. / Override</span>
+              <span class="speed-val highlight-cyan" id="lbl-jog-vel">100%</span>
+            </div>
+            <input type="range" class="speed-slider" id="slider-jog-speed" min="10" max="200" value="100" step="1"
+              title="Modificador de velocidad y tiempo estimado (10% a 200%)">
+            <div class="preset-feed-row">
+              <button type="button" class="btn-preset-feed" data-feed-pct="50">50%</button>
+              <button type="button" class="btn-preset-feed active" data-feed-pct="100">100%</button>
+              <button type="button" class="btn-preset-feed" data-feed-pct="200">200%</button>
+              <button type="button" class="btn-preset-feed" data-feed-pct="500" title="Aceleración de simulación 5x">500%</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SPINDLE (HUSILLO) / LÁSER -->
+      <section class="sidebar-block spindle-block" id="block-spindle">
+        <div class="sidebar-header collapsible" title="Clic para colapsar / expandir">
+          <i class="fa-solid fa-fan header-icon" id="spindle-header-icon"></i>
+          <span class="title-sub" id="lbl-spindle-title">SPINDLE</span>
+          <i class="fa-solid fa-chevron-down block-toggle-chevron"></i>
+        </div>
+
+        <div class="spindle-content">
+          <div class="spindle-actions-row">
+            <button class="btn-spindle-toggle" id="btn-spindle-toggle">
+              <i class="fa-solid fa-fan spindle-icon" id="spindle-fan-icon"></i>
+              <span id="lbl-spindle-btn-text">Spindle OFF</span>
+            </button>
+            <div class="spindle-rpm-badge" id="spindle-value-badge">
+              <span class="rpm-label" id="lbl-spindle-unit">RPM</span>
+              <input type="number" class="rpm-input" id="input-spindle-rpm" value="12000" min="0" max="24000"
+                step="500">
+            </div>
+          </div>
+
+          <div class="spindle-speed-info">
+            <span class="speed-legend" id="lbl-spindle-legend">Velocidad</span>
+            <span class="speed-live-val highlight-cyan" id="lbl-spindle-speed-live">12000 RPM</span>
+          </div>
+
+          <input type="range" class="spindle-slider" id="slider-spindle-override" min="0" max="150" value="100"
+            title="Override Spindle (0% a 150%)">
+        </div>
+      </section>
+
+      <!-- CONTROL DE EJECUCIÓN (DEBAJO DEL SPINDLE) -->
+      <section class="sidebar-block execution-control-block" id="block-execution">
+        <div class="sidebar-header collapsible" title="Clic para modo compacto (ocultar / mostrar telemetría)">
+          <i class="fa-solid fa-gauge-high header-icon text-cyan"></i>
+          <span class="title-sub">CONTROL DE EJECUCIÓN</span>
+          <i class="fa-solid fa-chevron-down block-toggle-chevron"></i>
+        </div>
+
+        <div class="execution-control-body">
+          <div class="telemetry-grid">
+            <div class="tele-item">
+              <span class="tele-label">LÍNEA</span>
+              <span class="tele-val highlight-cyan" id="metric-line">1 / 13</span>
+            </div>
+            <div class="tele-item">
+              <span class="tele-label">AVANCE</span>
+              <span class="tele-val" id="metric-feed">800 mm/min</span>
+            </div>
+            <div class="tele-item">
+              <span class="tele-label">TIEMPO</span>
+              <span class="tele-val" id="metric-time">00:00:13</span>
+            </div>
+            <div class="tele-item">
+              <span class="tele-label">FEED REAL</span>
+              <span class="tele-val highlight-green" id="metric-feed-pct">100%</span>
+            </div>
+            <div class="tele-item">
+              <span class="tele-label" id="lbl-tele-spindle">SPINDLE</span>
+              <span class="tele-val" id="metric-spindle-state">OFF</span>
+            </div>
+            <div class="tele-item">
+              <span class="tele-label">OVERRIDE</span>
+              <span class="tele-val" id="metric-override">100%</span>
+            </div>
+          </div>
+
+
+          <!-- Barra de Progreso -->
+          <div class="progress-section">
+            <div class="progress-labels">
+              <span class="prog-label">Progreso</span>
+              <span class="prog-pct highlight-cyan" id="lbl-progress-percent">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-bar-fill" id="progress-bar-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Botones de Acción de Mecanizado -->
+          <div class="execution-actions">
+            <button class="btn-start-execution" id="btn-execution-action"
+              title="RF-02 / C.U-04-03: Inicia la transmisión secuencial y ejecución del programa G-Code cargado.">
+              <i class="fa-solid fa-play"></i> START
+            </button>
+            <button class="btn-pause-execution hidden" id="btn-execution-pause"
+              title="C.U-04-04: Pausa temporalmente el avance de la herramienta y mantiene la posición física.">
+              <i class="fa-solid fa-pause"></i> PAUSA
+            </button>
+            <button class="btn-stop-execution hidden" id="btn-execution-stop"
+              title="C.U-04-06: Detiene inmediatamente la ejecución y limpia la cola de comandos pendientes.">
+              <i class="fa-solid fa-stop"></i> DETENER
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </aside>
+
+  </main>
+
+  <!-- ================= MODAL DE CONFIGURACIÓN (FIGURAS 6-13 DEL TT) ================= -->
+  <div class="modal-backdrop hidden" id="modal-config-backdrop">
+    <div class="modal-dialog modal-large">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-sliders modal-icon"></i>
+          <h2 class="modal-title">Configuración del Sistema CNC</h2>
+          <span class="modal-subtitle">Parámetros GRBL v1.1 &amp; Preferencias de Usuario</span>
+        </div>
+        <button class="btn-modal-close" id="btn-close-config-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body modal-split">
+        <!-- Sidebar Navigation of Config Sections -->
+        <nav class="config-nav-tabs">
+          <button class="cfg-tab-btn active" data-target="cfg-tab-conexion">
+            <i class="fa-solid fa-network-wired tab-icon"></i> Ajustes de Conexión
+          </button>
+          <button class="cfg-tab-btn" data-target="cfg-tab-maquina">
+            <i class="fa-solid fa-microchip tab-icon"></i> Info de la Máquina
+          </button>
+          <button class="cfg-tab-btn" data-target="cfg-tab-calibracion">
+            <i class="fa-solid fa-ruler-combined tab-icon"></i> Calibración de Pasos
+          </button>
+          <button class="cfg-tab-btn" data-target="cfg-tab-emisor">
+            <i class="fa-solid fa-tower-broadcast tab-icon"></i> Ajustes Emisor
+          </button>
+          <button class="cfg-tab-btn" data-target="cfg-tab-ui">
+            <i class="fa-solid fa-palette tab-icon"></i> Interfaz de Usuario
+          </button>
+          <button class="cfg-tab-btn" data-target="cfg-tab-atajos">
+            <i class="fa-solid fa-keyboard tab-icon"></i> Ajustes y Atajos
+          </button>
+          <button class="cfg-tab-btn" data-target="cfg-tab-visualizador">
+            <i class="fa-solid fa-eye tab-icon"></i> Ajustes Visualizador
+          </button>
+          <button class="cfg-tab-btn" data-target="cfg-tab-consola">
+            <i class="fa-solid fa-terminal tab-icon"></i> Ajustes Consola
+          </button>
+          <button class="cfg-tab-btn" data-target="cfg-tab-macros">
+            <i class="fa-solid fa-bolt tab-icon"></i> Comandos de Usuario
+          </button>
+          <button class="cfg-tab-btn" data-target="cfg-tab-heightmap">
+            <i class="fa-solid fa-layer-group tab-icon"></i> Mapa de Alturas
+          </button>
+          <button class="cfg-tab-btn cfg-tab-credits-highlight" data-target="cfg-tab-creditos">
+            <i class="fa-solid fa-award tab-icon"></i> Derechos de Autor y Agradecimientos
+          </button>
+        </nav>
+
+        <!-- Dynamic Content Panels for Config -->
+        <div class="config-content-panels">
+
+          <!-- 1. Ajustes de Conexión (Fig. 6) -->
+          <div class="cfg-panel active" id="cfg-tab-conexion">
+            <h3 class="panel-section-title"><i class="fa-solid fa-network-wired"></i> Ajustes de Conexión Serial (UART)
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Puerto Serial COM:</label>
+                <select class="form-control" id="cfg-port">
+                  <option value="COM3" selected>COM3 (Arduino Nano / Uno CH340)</option>
+                  <option value="COM1">COM1 (Puerto de comunicaciones)</option>
+                  <option value="COM4">COM4 (USB Serial Device)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Velocidad de Baudios:</label>
+                <select class="form-control" id="cfg-baud">
+                  <option value="115200" selected>115200 baudios (Recomendado GRBL v1.1)</option>
+                  <option value="9600">9600 baudios</option>
+                  <option value="57600">57600 baudios</option>
+                  <option value="250000">250000 baudios</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Tamaño de Buffer de Comandos:</label>
+                <input type="number" class="form-control" id="cfg-buffer-size" value="128" min="64" max="256">
+                <small class="form-help">Planificación de movimiento GRBL (RX buffer por defecto: 128 bytes).</small>
+              </div>
+              <div class="form-group checkbox-group">
+                <label><input type="checkbox" id="cfg-dtr-reset" checked> Habilitar DTR Reset al conectar</label>
+                <label><input type="checkbox" id="cfg-ok-check" checked> Comprobación de Eco (OK check)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Información de la Máquina (Fig. 7) -->
+          <div class="cfg-panel" id="cfg-tab-maquina">
+            <h3 class="panel-section-title"><i class="fa-solid fa-microchip"></i> Parámetros del Controlador CNC (GRBL)
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Firmware Detectado:</label>
+                <input type="text" class="form-control" value="GRBL v1.1h [ESCOM Didáctico]" readonly>
+              </div>
+              <div class="form-group">
+                <label>$100 - Pasos/mm Eje X:</label>
+                <input type="number" class="form-control" id="cfg-step-x" value="250.000" step="0.001">
+              </div>
+              <div class="form-group">
+                <label>$101 - Pasos/mm Eje Y:</label>
+                <input type="number" class="form-control" id="cfg-step-y" value="250.000" step="0.001">
+              </div>
+              <div class="form-group">
+                <label>$102 - Pasos/mm Eje Z:</label>
+                <input type="number" class="form-control" id="cfg-step-z" value="400.000" step="0.001">
+              </div>
+              <div class="form-group">
+                <label>$130 - Recorrido Máx X (mm):</label>
+                <input type="number" class="form-control" id="cfg-travel-x" value="300.000" step="0.1" min="10">
+              </div>
+              <div class="form-group">
+                <label>$131 - Recorrido Máx Y (mm):</label>
+                <input type="number" class="form-control" id="cfg-travel-y" value="200.000" step="0.1" min="10">
+              </div>
+              <div class="form-group">
+                <label>$132 - Recorrido Máx Z (mm):</label>
+                <input type="number" class="form-control" id="cfg-travel-z" value="60.000" step="0.1" min="10">
+              </div>
+              <div class="form-group">
+                <label>$110 - Vel. Máx X (mm/min):</label>
+                <input type="number" class="form-control" id="cfg-maxrate-x" value="1500.0" step="50" min="50">
+              </div>
+              <div class="form-group">
+                <label>$111 - Vel. Máx Y (mm/min):</label>
+                <input type="number" class="form-control" id="cfg-maxrate-y" value="1500.0" step="50" min="50">
+              </div>
+              <div class="form-group">
+                <label>$112 - Vel. Máx Z (mm/min):</label>
+                <input type="number" class="form-control" id="cfg-maxrate-z" value="600.0" step="50" min="50">
+              </div>
+              <div class="form-group">
+                <label>$120 - Aceleración X (mm/s²):</label>
+                <input type="number" class="form-control" id="cfg-accel-x" value="50.0" step="5" min="5">
+              </div>
+              <div class="form-group">
+                <label>$121 - Aceleración Y (mm/s²):</label>
+                <input type="number" class="form-control" id="cfg-accel-y" value="50.0" step="5" min="5">
+              </div>
+              <div class="form-group">
+                <label>$122 - Aceleración Z (mm/s²):</label>
+                <input type="number" class="form-control" id="cfg-accel-z" value="50.0" step="5" min="5">
+              </div>
+              <!-- Configuración de Inversión de Dirección de Motores ($3) -->
+              <div class="form-group"
+                style="grid-column: 1 / -1; margin-top: 5px; background: rgba(0, 0, 0, 0.2); padding: 10px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.08);">
+                <label style="font-weight: 600; display: flex; align-items: center; justify-content: space-between;">
+                  <span><i class="fa-solid fa-arrows-left-right-to-line text-cyan"></i> $3 - Sentido de Giro de Motores
+                    (Inversión de Dirección GRBL)</span>
+                  <span style="font-family: var(--font-mono); color: var(--cyan-primary); font-size: 0.85rem;"
+                    id="lbl-cfg-dir-mask">Valor $3=0</span>
+                </label>
+                <div class="checkbox-group" style="display: flex; gap: 20px; align-items: center; margin-top: 8px;">
+                  <label><input type="checkbox" id="cfg-dir-invert-x"> Invertir Eje X (Bit 0 = 1)</label>
+                  <label><input type="checkbox" id="cfg-dir-invert-y"> Invertir Eje Y (Bit 1 = 2)</label>
+                  <label><input type="checkbox" id="cfg-dir-invert-z"> Invertir Eje Z (Bit 2 = 4)</label>
+                </div>
+                <small class="form-help" style="margin-top: 6px; display: block;">Modifica la máscara de bits $3 en la
+                  EEPROM de GRBL. Si el motor físico gira en sentido opuesto a los ejes cartesianos, active la casilla
+                  del eje deseado.</small>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- 2.5 Asistente Didáctico de Calibración de Pasos/mm -->
+          <div class="cfg-panel" id="cfg-tab-calibracion">
+            <h3 class="panel-section-title"><i class="fa-solid fa-ruler-combined"></i> Asistente de Calibración de Pasos/mm ($100, $101, $102)</h3>
+            <!-- Asistente Didáctico de Calibración de Pasos/mm -->
+            <div class="calibration-box mt-3" id="box-calibracion-pasos"
+              style="background: rgba(0, 229, 255, 0.05); border: 1px solid rgba(0, 229, 255, 0.25); border-radius: 6px; padding: 12px; margin-top: 15px;">
+
+
+              <p class="form-help" style="margin-bottom: 10px;">Si al ordenar mover 100 mm la máquina se desplaza una
+                distancia diferente, calcula el valor exacto aquí:</p>
+              <div class="form-grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                  <label>Eje a Calibrar:</label>
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px;">
+                    <span id="lbl-calib-pasos-base" style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap;">Base ($100):</span>
+                    <input type="number" class="form-control" id="calib-pasos-base" value="250.000" step="0.001" min="0.001" style="padding: 2px 6px; height: 24px; width: 95px; font-size: 0.76rem; font-family: var(--font-mono);" title="Pasos/mm actuales con los que se traza la línea de prueba">
+                  </div>
+                  <select class="form-control" id="calib-eje">
+                    <option value="X">Eje X ($100)</option>
+                    <option value="Y">Eje Y ($101)</option>
+                    <option value="Z">Eje Z ($102)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Distancia Comandada (mm):</label>
+                  <input type="number" class="form-control" id="calib-dist-comandada" value="50.0" step="0.1">
+                  <div style="display: flex; gap: 4px; margin-top: 5px;">
+                    <button type="button" class="btn-secondary-action btn-calib-preset" data-dist="10" style="padding: 2px 7px; font-size: 0.72rem;">10 mm</button>
+                    <button type="button" class="btn-secondary-action btn-calib-preset" data-dist="20" style="padding: 2px 7px; font-size: 0.72rem;">20 mm</button>
+                    <button type="button" class="btn-secondary-action btn-calib-preset" data-dist="50" style="padding: 2px 7px; font-size: 0.72rem;">50 mm</button>
+                    <button type="button" class="btn-secondary-action btn-calib-preset" data-dist="100" style="padding: 2px 7px; font-size: 0.72rem;">100 mm</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label>Distancia Real Medida (mm):</label>
+                  <input type="number" class="form-control" id="calib-dist-real" value="50.0" step="0.05">
+                  <small id="lbl-preview-calibracion" style="display: block; margin-top: 5px; font-family: var(--font-mono); font-size: 0.74rem; color: var(--cyan-primary);"></small>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px;">
+              </div>
+              <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px;">
+                <div class="form-group">
+                  <label>Velocidad de Avance del Trazo (F mm/min):</label>
+                  <input type="number" class="form-control" id="calib-feed" value="600" step="50" min="10" max="5000">
+                  <div style="display: flex; gap: 4px; margin-top: 5px;">
+                    <button type="button" class="btn-secondary-action btn-calib-feed-preset" data-feed="100" style="padding: 2px 7px; font-size: 0.72rem;">100</button>
+                    <button type="button" class="btn-secondary-action btn-calib-feed-preset" data-feed="300" style="padding: 2px 7px; font-size: 0.72rem;">300</button>
+                    <button type="button" class="btn-secondary-action btn-calib-feed-preset" data-feed="600" style="padding: 2px 7px; font-size: 0.72rem;">600</button>
+                    <button type="button" class="btn-secondary-action btn-calib-feed-preset" data-feed="1000" style="padding: 2px 7px; font-size: 0.72rem;">1000 mm/min</button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label id="lbl-calib-tool-speed">Potencia / Velocidad de Herramienta (% Luz / RPM):</label>
+                  <input type="number" class="form-control" id="calib-tool-speed" value="100" step="5" min="1" max="24000">
+                  <div style="display: flex; gap: 4px; margin-top: 5px;">
+                    <button type="button" class="btn-secondary-action btn-calib-power-preset" data-power="25" style="padding: 2px 7px; font-size: 0.72rem;">25%</button>
+                    <button type="button" class="btn-secondary-action btn-calib-power-preset" data-power="50" style="padding: 2px 7px; font-size: 0.72rem;">50%</button>
+                    <button type="button" class="btn-secondary-action btn-calib-power-preset" data-power="80" style="padding: 2px 7px; font-size: 0.72rem;">80%</button>
+                    <button type="button" class="btn-secondary-action btn-calib-power-preset" data-power="100" style="padding: 2px 7px; font-size: 0.72rem;">100%</button>
+                  </div>
+                </div>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(0, 229, 255, 0.15);">
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-bright); cursor: pointer;">
+                  <input type="checkbox" id="calib-usar-herramienta" checked>
+                  <span>Activar herramienta al trazar (Láser / Lápiz / Fresa) para marcar la línea a medir</span>
+                </label>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <button type="button" class="btn-primary-save" id="btn-calib-trazar" style="padding: 6px 12px; font-size: 0.78rem;"><i class="fa-solid fa-ruler-horizontal"></i> 1. Trazar Línea de Prueba</button>
+                  <button type="button" class="btn-secondary-action" id="btn-calib-regresar" style="padding: 6px 10px; font-size: 0.78rem;" title="Regresar el eje al punto inicial (0 mm)"><i class="fa-solid fa-rotate-left"></i> Regresar a 0</button>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px;">
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px;">
+                <button type="button" class="btn-secondary-action" id="btn-calcular-pasos" style="padding: 6px 14px; font-size: 0.8rem; flex-shrink: 0; white-space: nowrap;"><i class="fa-solid fa-arrows-rotate"></i> 2. Calcular y Aplicar</button>
+
+
+                <span id="lbl-resultado-calibracion"
+                  style="font-family: var(--font-mono); font-size: 0.82rem; color: var(--green-start);"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Ajustes Emisor (Fig. 8) -->
+          <div class="cfg-panel" id="cfg-tab-emisor">
+            <h3 class="panel-section-title"><i class="fa-solid fa-tower-broadcast"></i> Ajustes del Emisor de Código G
+              (Streamer)</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Modo de Envío de Líneas:</label>
+                <select class="form-control" id="cfg-streamer-mode">
+                  <option value="counting" selected>Conteo de Caracteres en Búfer (Character-Counting)</option>
+                  <option value="response">Respuesta Simple Enviar/Esperar (Send-Response)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Frecuencia de Polling de Estado (?):</label>
+                <input type="number" class="form-control" id="cfg-status-interval" value="100" min="50" max="1000">
+                <small class="form-help">Intervalo en milisegundos para telemetría DRO.</small>
+              </div>
+              <div class="form-group checkbox-group">
+                <label><input type="checkbox" id="cfg-skip-comments" checked> Omitir líneas vacías y comentarios</label>
+                <label><input type="checkbox" id="cfg-pause-m6" checked> Pausa segura ante comando M6 (Cambio de
+                  herramienta)</label>
+                <label><input type="checkbox" id="cfg-invert-jog-x"> Invertir botones de Jog en Eje X (+X hacia la
+                  izquierda)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Ajustes Interfaz de Usuario (Fig. 9) -->
+          <div class="cfg-panel" id="cfg-tab-ui">
+            <h3 class="panel-section-title"><i class="fa-solid fa-palette"></i> Personalización de la Interfaz</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Tema Visual:</label>
+                <select class="form-control" id="cfg-theme-select">
+                  <option value="dark" selected>Modo Oscuro Industrial (Aerospace Dark)</option>
+                  <option value="cyber">Cyberpunk High Contrast</option>
+                  <option value="classic">Gris Técnico Clásico</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Sistema de Unidades:</label>
+                <select class="form-control" id="cfg-units-select">
+                  <option value="mm" selected>Milímetros (Métrico - G21)</option>
+                  <option value="inch">Pulgadas (Imperial - G20)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Número de Decimales en DRO:</label>
+                <select class="form-control" id="cfg-dro-decimals">
+                  <option value="3" selected>3 decimales (0.001 mm)</option>
+                  <option value="2">2 decimales (0.01 mm)</option>
+                  <option value="4">4 decimales (0.0001 mm)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label><i class="fa-solid fa-language"></i> Idioma de la Interfaz / Interface Language (RNF-08):</label>
+                <select class="form-control" id="cfg-language-select">
+                  <option value="es" selected>Español (Spanish)</option>
+                  <option value="en">English (Inglés)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Ajustes y Atajos (Fig. 10) -->
+          <div class="cfg-panel" id="cfg-tab-atajos">
+            <h3 class="panel-section-title"><i class="fa-solid fa-keyboard"></i> Atajos de Teclado del Sistema</h3>
+            <div class="shortcuts-table">
+              <div class="shortcut-row"><span>Flechas Arriba / Abajo</span> <b>Mover Eje Y (Adelante / Atrás)</b></div>
+              <div class="shortcut-row"><span>Flechas Izq / Der</span> <b>Mover Eje X (Izquierda / Derecha)</b></div>
+              <div class="shortcut-row"><span>Re Pág / Av Pág</span> <b>Mover Eje Z (Subir / Bajar)</b></div>
+              <div class="shortcut-row"><span>Barra Espaciadora</span> <b>Pausar / Reanudar Ejecución</b></div>
+              <div class="shortcut-row"><span>Escape (ESC)</span> <b>Parada de Emergencia (E-STOP)</b></div>
+              <div class="shortcut-row"><span>Ctrl + H</span> <b>Ciclo de Homing ($H)</b></div>
+              <div class="shortcut-row"><span>Ctrl + X</span> <b>Resetear Firmware GRBL</b></div>
+            </div>
+          </div>
+
+          <!-- 6. Ajustes Visualizador (Fig. 11) -->
+          <div class="cfg-panel" id="cfg-tab-visualizador">
+            <h3 class="panel-section-title"><i class="fa-solid fa-eye"></i> Ajustes del Renderizador de Trayectoria</h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Color de Trayectoria de Corte (G1/G2):</label>
+                <input type="color" class="form-control color-input" id="cfg-color-cut" value="#00e5ff">
+              </div>
+              <div class="form-group">
+                <label>Color de Movimiento Rápido (G0):</label>
+                <input type="color" class="form-control color-input" id="cfg-color-rapid" value="#708090">
+              </div>
+              <div class="form-group checkbox-group">
+                <label><input type="checkbox" id="cfg-show-tool-reticle" checked> Mostrar retícula de herramienta en
+                  tiempo real</label>
+                <label><input type="checkbox" id="cfg-show-bed-limits" checked> Mostrar límites de la cama de
+                  trabajo</label>
+                <label><input type="checkbox" id="cfg-show-tool-3d" checked> Dibujar cono de fresa en modo 3D</label>
+              </div>
+              <div class="form-group">
+                <label>Herramienta Activa:</label>
+                <select class="form-control" id="cfg-select-tool-type">
+                  <option value="fresa" selected>Herramienta Actual (Fresa de Corte CNC)</option>
+                  <option value="lapiz">Lápiz de Grafito (Plotter Didáctico)</option>
+                  <option value="laser">Diodo Láser (Grabado / Corte por Luz)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7. Ajustes Consola (Fig. 12) -->
+          <div class="cfg-panel" id="cfg-tab-consola">
+            <h3 class="panel-section-title"><i class="fa-solid fa-terminal"></i> Ajustes de la Consola Serial de
+              Diagnóstico</h3>
+            <div class="form-grid checkbox-group">
+              <label><input type="checkbox" id="cfg-console-autoscroll" checked> Auto-desplazamiento automático al
+                recibir mensajes</label>
+              <label><input type="checkbox" id="cfg-console-timestamps" checked> Incluir marcas de tiempo (Timestamps
+                [HH:MM:SS])</label>
+              <label><input type="checkbox" id="cfg-console-filter-status"> Filtrar consultas periódicas de estado
+                (&lt;Idle...&gt;)</label>
+              <label><input type="checkbox" id="cfg-console-highlight-alarms" checked> Resaltar errores y alarmas en
+                color rojo</label>
+            </div>
+          </div>
+
+          <!-- 8. Comandos de Usuario / Macros (Fig. 2 y 13) -->
+          <div class="cfg-panel" id="cfg-tab-macros">
+            <h3 class="panel-section-title"><i class="fa-solid fa-bolt"></i> Comandos Rápidos y Macros Educativas</h3>
+            <div class="macros-list">
+              <div class="macro-card">
+                <div class="macro-head">
+                  <span class="macro-name"><i class="fa-solid fa-bolt"></i> Sonda Cero Z (Touch Plate)</span>
+                  <button class="btn-run-macro" data-macro="G38.2 Z-20 F100; G92 Z5; G0 Z15"><i
+                      class="fa-solid fa-play"></i> Ejecutar</button>
+                </div>
+                <code>G38.2 Z-20 F100 ; Sonda táctil<br>G92 Z5.0 ; Fijar espesor placa<br>G0 Z15.0 ; Retraer</code>
+              </div>
+              <div class="macro-card">
+                <div class="macro-head">
+                  <span class="macro-name"><i class="fa-solid fa-location-dot"></i> Aparcamiento de Seguridad (Safe
+                    Park)</span>
+                  <button class="btn-run-macro" data-macro="G0 Z25; G0 X0 Y200"><i class="fa-solid fa-play"></i>
+                    Ejecutar</button>
+                </div>
+                <code>G90 ; Modo absoluto<br>G0 Z25.0 ; Elevar herramienta<br>G0 X0 Y200 ; Enviar mesa al frente</code>
+              </div>
+              <div class="macro-card">
+                <div class="macro-head">
+                  <span class="macro-name"><i class="fa-solid fa-fan"></i> Calentamiento de Husillo (Spindle
+                    Warmup)</span>
+                  <button class="btn-run-macro" data-macro="M3 S5000; G4 P5; M3 S12000"><i class="fa-solid fa-play"></i>
+                    Ejecutar</button>
+                </div>
+                <code>M3 S5000 ; Encender a baja RPM<br>G4 P5 ; Esperar 5 seg<br>M3 S12000 ; Velocidad de corte</code>
+              </div>
+              <div class="macro-card">
+                <div class="macro-head">
+                  <span class="macro-name"><i class="fa-solid fa-sun"></i> Prueba de Diodo Láser (Test 10% Luz
+                    0.5s)</span>
+                  <button class="btn-run-macro" data-macro="M3 S100; G4 P0.5; M5"><i class="fa-solid fa-play"></i>
+                    Ejecutar</button>
+                </div>
+                <code>M3 S100 ; Encender diodo láser al 10%<br>G4 P0.5 ; Mantener 0.5 segundos<br>M5 ; Apagar haz láser</code>
+              </div>
+              <div class="macro-card">
+                <div class="macro-head">
+                  <span class="macro-name"><i class="fa-solid fa-unlock"></i> Desbloquear Alarma y Homing ($X +
+                    $H)</span>
+                  <button class="btn-run-macro" data-macro="$X; $H"><i class="fa-solid fa-play"></i> Ejecutar</button>
+                </div>
+                <code>$X ; Desbloquear estado de alarma<br>$H ; Iniciar ciclo de búsqueda de referencia home</code>
+              </div>
+            </div>
+          </div>
+
+          <!-- 9. Mapa de Alturas / Auto-Leveling (Fig. 3) -->
+          <div class="cfg-panel" id="cfg-tab-heightmap">
+            <h3 class="panel-section-title"><i class="fa-solid fa-layer-group"></i> Módulo de Mapa de Alturas
+              (Compensación de Cama)</h3>
+            <p class="panel-desc">Realiza un sondeo matricial en el eje Z para compensar irregularidades de la
+              superficie en placas PCB o grabados finos.</p>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Matriz de Sondeo (Puntos X × Y):</label>
+                <select class="form-control">
+                  <option selected>5 × 5 (25 puntos de muestreo)</option>
+                  <option>3 × 3 (9 puntos de muestreo)</option>
+                  <option>10 × 10 (100 puntos de muestreo)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Área de Exploración (X × Y mm):</label>
+                <input type="text" class="form-control" value="100 mm × 80 mm">
+              </div>
+            </div>
+            <div class="heightmap-actions">
+              <button class="btn-primary-action" id="btn-start-probing"><i class="fa-solid fa-play"></i> Iniciar
+                Muestreo Automático</button>
+              <button class="btn-secondary-action" id="btn-clear-heightmap"><i class="fa-solid fa-eraser"></i> Limpiar
+                Compensación</button>
+            </div>
+          </div>
+
+          <!-- 10. DERECHOS DE AUTOR Y AGRADECIMIENTOS (NUEVO) -->
+          <div class="cfg-panel" id="cfg-tab-creditos">
+            <h3 class="panel-section-title"><i class="fa-solid fa-scale-balanced"></i> Derechos de Autor, Propiedad
+              Intelectual y Agradecimientos</h3>
+
+            <div class="credits-container">
+              <!-- Tarjeta Institucional IPN / ESCOM -->
+              <div class="credits-card institution-card">
+                <div class="credits-card-header">
+                  <i class="fa-solid fa-graduation-cap card-icon"></i>
+                  <div>
+                    <h4 class="card-title">Instituto Politécnico Nacional — ESCOM</h4>
+                    <span class="card-subtitle">Trabajo Terminal 2026-B072: “Interfaz de control para máquinas CNC con
+                      fines educativos”</span>
+                  </div>
+                </div>
+                <div class="credits-card-body">
+                  <p class="credits-text">
+                    Desarrollado en el marco del programa de Ingeniería en Sistemas Computacionales de la <b>Escuela
+                      Superior de Cómputo (ESCOM)</b>.
+                  </p>
+                  <div class="credits-people-grid">
+                    <div class="person-item">
+                      <span class="person-role">Director del Proyecto:</span>
+                      <span class="person-name">Dr. Gelacio Castillo Cabrera</span>
+                      <small class="person-desc">Agradecimiento sincero por su guía técnica, rigor metodológico y
+                        asesoría continua durante la investigación y concepción del prototipo.</small>
+                    </div>
+                    <div class="person-item">
+                      <span class="person-role">Autores y Desarrolladores:</span>
+                      <span class="person-name">Josué Martin Echeverría Arteaga</span>
+                      <span class="person-name">Jonathan Uriel Paredes Martínez</span>
+                      <small class="person-desc">Estudiantes de Ingeniería en Sistemas Computacionales (Contacto:
+                        jparedesm1600@alumno.ipn.mx).</small>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tarjeta de Agradecimientos a Librerías y Software Libre -->
+              <div class="credits-card open-source-card">
+                <div class="credits-card-header">
+                  <div>
+                    <h4 class="card-title">Agradecimientos a la Comunidad de Software Libre</h4>
+                    <span class="card-subtitle">Herramientas, tipografías y recursos de código abierto utilizados</span>
+                  </div>
+                </div>
+                <div class="credits-card-body">
+                  <ul class="credits-resources-list">
+                    <li>
+                      <i class="fa-brands fa-font-awesome list-bullet-icon"></i>
+                      <div>
+                        <b>Font Awesome (Fonticons, Inc.):</b> Agradecemos a los creadores de Font Awesome por su suite
+                        iconográfica universal bajo licencia <i>SIL Open Font License 1.1 / Creative Commons CC BY
+                          4.0</i>.
+                      </div>
+                    </li>
+                    <li>
+                      <i class="fa-solid fa-microchip list-bullet-icon"></i>
+                      <div>
+                        <b>Firmware GRBL v1.1:</b> Agradecimiento y reconocimiento al autor Sonny Jeon (Gnea/GRBL) y la
+                        comunidad internacional por el motor de movimiento CNC libre bajo licencia <i>GNU General Public
+                          License v3.0 (GPLv3)</i>.
+                      </div>
+                    </li>
+                    <li>
+                      <i class="fa-brands fa-google list-bullet-icon"></i>
+                      <div>
+                        <b>Google Fonts:</b> Tipografías abiertas <i>Chakra Petch</i> (Cadson Demak), <i>JetBrains
+                          Mono</i> (JetBrains) e <i>Inter</i> (Rasmus Andersson) bajo licencia <i>SIL Open Font License
+                          1.1</i>.
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Nota Legal de Derechos de Autor -->
+              <div class="legal-notice-box">
+                <i class="fa-solid fa-shield-halved legal-icon"></i>
+                <div class="legal-text">
+                  <b>Declaración de Propiedad Intelectual:</b>
+                  El código fuente, mockups de interfaz y documentación de este Trabajo Terminal se encuentran
+                  protegidos conforme a la legislación nacional sobre Derechos de Autor en México (<b>INDAUTOR</b>) y la
+                  normativa institucional del <b>Instituto Politécnico Nacional</b> (Reglamento de Propiedad Intelectual
+                  del IPN).
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary-action" id="btn-cancel-config">Cancelar</button>
+        <button class="btn-primary-action" id="btn-save-config">Guardar Configuración</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DICCIONARIO G-CODE INTERACTIVO AMPLIADO ================= -->
+  <div class="modal-backdrop hidden" id="modal-dict-backdrop">
+    <div class="modal-dialog modal-dict-large">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-book-bookmark modal-icon"></i>
+          <div>
+            <h2 class="modal-title">Diccionario Didáctico de Comandos G-Code y GRBL</h2>
+            <span class="modal-subtitle">Guía de referencia técnica y sintaxis de maquinado CNC (ESCOM - IPN)</span>
+          </div>
+        </div>
+        <button class="btn-modal-close" id="btn-close-dict-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; overflow: hidden; padding: 14px 16px;">
+        <input type="text" class="dict-search-input" id="dict-search"
+          placeholder="🔍 Buscar por código, función o palabra clave (ej. G0, avance, arco, M3, husillo, sonda, G54, homing...)"
+          autocomplete="off">
+
+        <!-- Píldoras de filtrado rápido por categoría -->
+        <div class="dict-filters-row">
+          <button type="button" class="dict-filter-btn active" data-category="all">Todos los Comandos</button>
+          <button type="button" class="dict-filter-btn" data-category="g">Códigos G (Trayectoria y Geometría)</button>
+          <button type="button" class="dict-filter-btn" data-category="m">Códigos M (Husillo y Máquina)</button>
+          <button type="button" class="dict-filter-btn" data-category="wcs">Coordenadas y Planos (WCS)</button>
+          <button type="button" class="dict-filter-btn" data-category="probe">Sondeo y Palpador Z</button>
+          <button type="button" class="dict-filter-btn" data-category="grbl">Comandos del Sistema GRBL ($)</button>
+        </div>
+
+        <div class="dict-table-container">
+          <table class="dict-table" id="dict-main-table">
+            <thead>
+              <tr>
+                <th style="width: 105px;">Comando</th>
+                <th style="width: 120px;">Categoría</th>
+                <th>Función Técnica y Explicación Didáctica</th>
+                <th style="width: 260px;">Sintaxis y Ejemplo Práctico</th>
+              </tr>
+            </thead>
+            <tbody id="dict-table-body">
+              <!-- Códigos G: Movimiento -->
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>G0 / G00</code></td>
+                <td><span class="dict-badge dict-badge-g">Movimiento</span></td>
+                <td class="dict-desc-cell"><b>Posicionamiento Rápido:</b> Desplaza los ejes a la velocidad máxima de la
+                  máquina sin cortar material. Se utiliza para aproximaciones y saltos de seguridad por encima de la
+                  pieza.</td>
+                <td class="dict-example-cell"><code>G0 X10.0 Y20.0 Z5.0</code></td>
+              </tr>
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>G1 / G01</code></td>
+                <td><span class="dict-badge dict-badge-g">Movimiento</span></td>
+                <td class="dict-desc-cell"><b>Interpolación Lineal de Corte:</b> Movimiento en línea recta a la
+                  velocidad de avance controlada establecida por el parámetro <code>F</code> (Feed rate). Es el comando
+                  principal de fresado y grabado.</td>
+                <td class="dict-example-cell"><code>G1 X50.0 Y30.0 F600</code></td>
+              </tr>
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>G2 / G02</code></td>
+                <td><span class="dict-badge dict-badge-g">Movimiento</span></td>
+                <td class="dict-desc-cell"><b>Interpolación Circular Horaria (CW):</b> Genera arcos de círculo en
+                  sentido de las manecillas del reloj. Requiere indicar punto final y centro relativo (I, J) o radio
+                  (R).</td>
+                <td class="dict-example-cell"><code>G2 X20.0 Y20.0 I5.0 J0 F400</code></td>
+              </tr>
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>G3 / G03</code></td>
+                <td><span class="dict-badge dict-badge-g">Movimiento</span></td>
+                <td class="dict-desc-cell"><b>Interpolación Circular Antihoraria (CCW):</b> Genera arcos circulares en
+                  sentido contrario a las manecillas del reloj en el plano de trabajo activo.</td>
+                <td class="dict-example-cell"><code>G3 X10.0 Y10.0 I-5.0 J0 F400</code></td>
+              </tr>
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>G4 / G04</code></td>
+                <td><span class="dict-badge dict-badge-g">Control</span></td>
+                <td class="dict-desc-cell"><b>Pausa Programada (Dwell):</b> Detiene temporalmente el avance del cabezal
+                  durante un lapso de tiempo definido en segundos por el parámetro <code>P</code> (útil para estabilizar
+                  RPM).</td>
+                <td class="dict-example-cell"><code>G4 P1.5 ; Espera 1.5 seg</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G10 L2 / L20</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Coordenadas</span></td>
+                <td class="dict-desc-cell"><b>Fijar Origen WCS en EEPROM:</b> Almacena permanentemente el punto cero de
+                  pieza (G54-G59). <code>L20 P1</code> fija la posición actual como nuevo cero de trabajo de G54.</td>
+                <td class="dict-example-cell"><code>G10 L20 P1 X0 Y0 Z0</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G17</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Planos</span></td>
+                <td class="dict-desc-cell"><b>Selección de Plano XY:</b> Establece el plano horizontal estándar para
+                  fresado, grabado de PCB y generación de arcos con I y J. Es el modo por defecto en fresadoras de 3
+                  ejes.</td>
+                <td class="dict-example-cell"><code>G17 ; Plano superior XY</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G18</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Planos</span></td>
+                <td class="dict-desc-cell"><b>Selección de Plano ZX:</b> Configura el plano vertical frontal para
+                  operaciones de interpolación circular en perfiles de altura.</td>
+                <td class="dict-example-cell"><code>G18 ; Plano vertical ZX</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G19</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Planos</span></td>
+                <td class="dict-desc-cell"><b>Selección de Plano YZ:</b> Configura el plano vertical lateral para arcos
+                  cilíndricos en el eje Y/Z.</td>
+                <td class="dict-example-cell"><code>G19 ; Plano lateral YZ</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G20</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Unidades</span></td>
+                <td class="dict-desc-cell"><b>Sistema de Unidades Imperial:</b> Interpreta todas las coordenadas de
+                  posición, dimensiones y avances en pulgadas (inches).</td>
+                <td class="dict-example-cell"><code>G20 ; Unidades en pulgadas</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G21</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Unidades</span></td>
+                <td class="dict-desc-cell"><b>Sistema de Unidades Métrico Decimal:</b> Interpreta todas las coordenadas
+                  y velocidades en milímetros (mm). Estándar internacional ISO para CNC.</td>
+                <td class="dict-example-cell"><code>G21 ; Modo métrico (mm)</code></td>
+              </tr>
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>G28 / G28.1</code></td>
+                <td><span class="dict-badge dict-badge-g">Referencia</span></td>
+                <td class="dict-desc-cell"><b>Retorno a Posición Home 1:</b> <code>G28</code> envía la herramienta al
+                  punto de referencia guardado previamente. <code>G28.1</code> almacena la posición actual como dicho
+                  punto de retorno.</td>
+                <td class="dict-example-cell"><code>G28 ; Ir a posición predeterminada</code></td>
+              </tr>
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>G30 / G30.1</code></td>
+                <td><span class="dict-badge dict-badge-g">Referencia</span></td>
+                <td class="dict-desc-cell"><b>Retorno a Posición Home 2:</b> Segunda posición secundaria predefinida en
+                  coordenadas de máquina (utilizada habitualmente para aparcamiento o cambio de pieza).</td>
+                <td class="dict-example-cell"><code>G30 ; Aparcamiento secundario</code></td>
+              </tr>
+              <tr data-category="probe">
+                <td class="dict-cmd-cell"><code>G38.2</code></td>
+                <td><span class="dict-badge dict-badge-probe">Palpado</span></td>
+                <td class="dict-desc-cell"><b>Sondeo con Alarma al Contacto:</b> Mueve el cabezal hacia el material
+                  hasta que la sonda (Touch Plate) cierre circuito eléctrico. Si no detecta contacto antes del límite,
+                  dispara ALARM.</td>
+                <td class="dict-example-cell"><code>G38.2 Z-20.0 F100</code></td>
+              </tr>
+              <tr data-category="probe">
+                <td class="dict-cmd-cell"><code>G38.3</code></td>
+                <td><span class="dict-badge dict-badge-probe">Palpado</span></td>
+                <td class="dict-desc-cell"><b>Sondeo hacia Pieza sin Alarma:</b> Similar a G38.2 pero si la sonda no
+                  alcanza contacto con la superficie, detiene el movimiento limpiamente sin activar estado de alarma.
+                </td>
+                <td class="dict-example-cell"><code>G38.3 Z-15.0 F80</code></td>
+              </tr>
+              <tr data-category="probe">
+                <td class="dict-cmd-cell"><code>G38.4</code></td>
+                <td><span class="dict-badge dict-badge-probe">Palpado</span></td>
+                <td class="dict-desc-cell"><b>Sondeo de Alejamiento con Alarma:</b> Mueve la herramienta alejándose de
+                  la superficie hasta que el circuito de la sonda se abra (pérdida de contacto físico).</td>
+                <td class="dict-example-cell"><code>G38.4 Z5.0 F50</code></td>
+              </tr>
+              <tr data-category="probe">
+                <td class="dict-cmd-cell"><code>G38.5</code></td>
+                <td><span class="dict-badge dict-badge-probe">Palpado</span></td>
+                <td class="dict-desc-cell"><b>Sondeo de Alejamiento sin Alarma:</b> Se aleja del contacto sin disparar
+                  alarma si ya se encontraba desconectada.</td>
+                <td class="dict-example-cell"><code>G38.5 Z5.0 F50</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G53</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Máquina</span></td>
+                <td class="dict-desc-cell"><b>Desplazamiento en Coordenadas de Máquina (MCS):</b> Comando no-modal que
+                  ignora temporalmente el cero de pieza (WCS) y se mueve en referencia absoluta a los interruptores
+                  mecánicos.</td>
+                <td class="dict-example-cell"><code>G53 G0 Z0 ; Elevar Z a tope superior</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G54</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Coordenadas</span></td>
+                <td class="dict-desc-cell"><b>Sistema de Coordenadas de Trabajo 1 (WCS Default):</b> Origen principal de
+                  trabajo del operador donde X0, Y0, Z0 coinciden con la esquina y superficie de la pieza en bruto.</td>
+                <td class="dict-example-cell"><code>G54 ; Activa origen pieza 1</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G55 ... G59</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Coordenadas</span></td>
+                <td class="dict-desc-cell"><b>Sistemas de Coordenadas de Trabajo Secundarios (WCS 2 al 6):</b> Permiten
+                  mecanizar múltiples piezas montadas simultáneamente sobre la mesa con orígenes independientes.</td>
+                <td class="dict-example-cell"><code>G55 ; Activa origen de pieza 2</code></td>
+              </tr>
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>G80</code></td>
+                <td><span class="dict-badge dict-badge-g">Ciclos</span></td>
+                <td class="dict-desc-cell"><b>Cancelar Ciclos Fijos:</b> Cancela cualquier ciclo automático modal de
+                  taladrado o roscado previo y restaura el control de movimiento estándar G0/G1.</td>
+                <td class="dict-example-cell"><code>G80 ; Fin de ciclo de taladrado</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G90</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Posición</span></td>
+                <td class="dict-desc-cell"><b>Modo de Coordenadas Absolutas:</b> Todas las cotas numéricas (X, Y, Z) se
+                  miden directamente respecto al origen cero de trabajo (0,0,0) del sistema activo.</td>
+                <td class="dict-example-cell"><code>G90 ; Modo absoluto (recomendado)</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G91</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Posición</span></td>
+                <td class="dict-desc-cell"><b>Modo de Coordenadas Relativas / Incrementales:</b> Cada cota representa la
+                  distancia a desplazarse a partir de la posición física en la que se encuentra la herramienta en ese
+                  instante.</td>
+                <td class="dict-example-cell"><code>G91 G0 Z5.0 ; Eleva 5mm desde donde esté</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G92</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Coordenadas</span></td>
+                <td class="dict-desc-cell"><b>Desplazamiento Temporal de Coordenadas:</b> Reasigna las coordenadas de la
+                  posición actual sin sobrescribir los valores permanentes de G54 en memoria.</td>
+                <td class="dict-example-cell"><code>G92 X0 Y0 Z0 ; Cero temporal</code></td>
+              </tr>
+              <tr data-category="wcs">
+                <td class="dict-cmd-cell"><code>G92.1</code></td>
+                <td><span class="dict-badge dict-badge-wcs">Coordenadas</span></td>
+                <td class="dict-desc-cell"><b>Cancelar Desplazamiento G92:</b> Restablece los orígenes originales del
+                  sistema WCS (G54) eliminando cualquier compensación temporal aplicada con G92.</td>
+                <td class="dict-example-cell"><code>G92.1 ; Cancela offset G92</code></td>
+              </tr>
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>G94</code></td>
+                <td><span class="dict-badge dict-badge-g">Avance</span></td>
+                <td class="dict-desc-cell"><b>Modo de Avance por Minuto:</b> Las velocidades de avance `F` se expresan
+                  en unidades lineales por minuto (mm/min o in/min). Es el estándar para fresado.</td>
+                <td class="dict-example-cell"><code>G94 F800 ; 800 mm/min</code></td>
+              </tr>
+
+              <!-- Códigos M: Husillo y Misceláneos -->
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M0 / M00</code></td>
+                <td><span class="dict-badge dict-badge-m">Programa</span></td>
+                <td class="dict-desc-cell"><b>Parada Obligatoria de Programa:</b> Detiene por completo la ejecución y
+                  apaga el husillo. Requiere que el operador presione "START" o envíe <code>~</code> para continuar.
+                </td>
+                <td class="dict-example-cell"><code>M0 ; Pausa para retirar virutas</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M1 / M01</code></td>
+                <td><span class="dict-badge dict-badge-m">Programa</span></td>
+                <td class="dict-desc-cell"><b>Parada Opcional:</b> Pausa la ejecución únicamente si el operador ha
+                  activado el interruptor de parada opcional en el panel de control.</td>
+                <td class="dict-example-cell"><code>M1 ; Parada condicional</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M2 / M02</code></td>
+                <td><span class="dict-badge dict-badge-m">Programa</span></td>
+                <td class="dict-desc-cell"><b>Fin de Programa:</b> Detiene los motores, apaga el husillo y los sistemas
+                  auxiliares, indicando que la pieza ha sido completada satisfactoriamente.</td>
+                <td class="dict-example-cell"><code>M2 ; Programa concluido</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M3 / M03</code></td>
+                <td><span class="dict-badge dict-badge-m">Husillo / Láser</span></td>
+                <td class="dict-desc-cell"><b>Encendido de Husillo Horario (CW) / Láser ON:</b> Arranca el motor de
+                  corte a las RPM indicadas por el parámetro <code>S</code>. En modo láser, enciende el haz a potencia
+                  continua.</td>
+                <td class="dict-example-cell"><code>M3 S12000 ; Husillo a 12,000 RPM</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M4 / M04</code></td>
+                <td><span class="dict-badge dict-badge-m">Husillo / Láser</span></td>
+                <td class="dict-desc-cell"><b>Encendido Antihorario (CCW) / Modo Láser Dinámico:</b> En GRBL con modo
+                  láser habilitado ($32=1), M4 ajusta la potencia del haz en proporción directa a la velocidad
+                  instantánea de avance.</td>
+                <td class="dict-example-cell"><code>M4 S800 ; Láser proporcional dinámico</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M5 / M05</code></td>
+                <td><span class="dict-badge dict-badge-m">Husillo / Láser</span></td>
+                <td class="dict-desc-cell"><b>Apagado de Husillo / Láser OFF:</b> Corta de inmediato la energía del
+                  motor del cabezal o apaga el diodo láser. Protocolo de seguridad antes de cambios de herramienta.</td>
+                <td class="dict-example-cell"><code>M5 ; Detener rotación de herramienta</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M6 / M06</code></td>
+                <td><span class="dict-badge dict-badge-m">Herramienta</span></td>
+                <td class="dict-desc-cell"><b>Cambio de Herramienta:</b> Solicita montar una nueva herramienta indicada
+                  por <code>T</code>. La máquina se detiene y permite ajustar la altura Z antes de continuar.</td>
+                <td class="dict-example-cell"><code>T2 M6 ; Montar herramienta número 2</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M7 / M07</code></td>
+                <td><span class="dict-badge dict-badge-m">Refrigerante</span></td>
+                <td class="dict-desc-cell"><b>Refrigeración por Niebla (Mist Coolant):</b> Activa la electroválvula de
+                  lubricación por aire atomizado para enfriamiento de fresas en metales no ferrosos.</td>
+                <td class="dict-example-cell"><code>M7 ; Niebla refrigerante ON</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M8 / M08</code></td>
+                <td><span class="dict-badge dict-badge-m">Refrigerante</span></td>
+                <td class="dict-desc-cell"><b>Refrigeración por Inundación (Flood Coolant):</b> Activa la bomba de
+                  fluido de corte continuo para evacuación de viruta en mecanizados intensivos.</td>
+                <td class="dict-example-cell"><code>M8 ; Refrigeración líquida ON</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M9 / M09</code></td>
+                <td><span class="dict-badge dict-badge-m">Refrigerante</span></td>
+                <td class="dict-desc-cell"><b>Apagado de Refrigeración:</b> Desactiva simultáneamente todos los sistemas
+                  de refrigeración (niebla e inundación).</td>
+                <td class="dict-example-cell"><code>M9 ; Todos los refrigerantes OFF</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>M30</code></td>
+                <td><span class="dict-badge dict-badge-m">Programa</span></td>
+                <td class="dict-desc-cell"><b>Fin de Programa con Rebobinado:</b> Detiene todas las funciones de la
+                  máquina y rebobina el cursor de ejecución a la primera línea del archivo de código G.</td>
+                <td class="dict-example-cell"><code>M30 ; Fin y rebobinar a línea 1</code></td>
+              </tr>
+
+              <!-- Parámetros Numéricos -->
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>F</code></td>
+                <td><span class="dict-badge dict-badge-g">Parámetro</span></td>
+                <td class="dict-desc-cell"><b>Velocidad de Avance (Feed Rate):</b> Determina la rapidez con la que se
+                  mueven los ejes durante el corte en milímetros por minuto (mm/min). Es modal (persiste hasta que se
+                  modifique).</td>
+                <td class="dict-example-cell"><code>F800 ; Avance de corte a 800 mm/min</code></td>
+              </tr>
+              <tr data-category="m">
+                <td class="dict-cmd-cell"><code>S</code></td>
+                <td><span class="dict-badge dict-badge-m">Parámetro</span></td>
+                <td class="dict-desc-cell"><b>Velocidad de Husillo / Potencia Láser:</b> Revoluciones por minuto (RPM)
+                  del motor o intensidad PWM del diodo láser en escala de 0 a 1000 ($30).</td>
+                <td class="dict-example-cell"><code>S12000 ; 12,000 RPM (o S250 para 25% luz)</code></td>
+              </tr>
+              <tr data-category="g">
+                <td class="dict-cmd-cell"><code>I, J, K</code></td>
+                <td><span class="dict-badge dict-badge-g">Parámetro</span></td>
+                <td class="dict-desc-cell"><b>Vectores de Centro de Arco:</b> Distancia incremental desde el punto de
+                  inicio de la herramienta hasta el centro del arco en los ejes X, Y y Z respectivamente.</td>
+                <td class="dict-example-cell"><code>G2 X10 Y10 I5.0 J0 F500</code></td>
+              </tr>
+
+              <!-- Parámetros y Comandos de Sistema GRBL -->
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>$$</code></td>
+                <td><span class="dict-badge dict-badge-grbl">GRBL Config</span></td>
+                <td class="dict-desc-cell"><b>Consultar Configuración Completa:</b> Imprime en la consola serial todos
+                  los parámetros ($0 a $132) almacenados en la memoria no-volátil EEPROM del microcontrolador.</td>
+                <td class="dict-example-cell"><code>$$ ; Lista parámetros del firmware</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>$#</code></td>
+                <td><span class="dict-badge dict-badge-grbl">GRBL WCS</span></td>
+                <td class="dict-desc-cell"><b>Consultar Orígenes WCS y Sondas:</b> Muestra los desplazamientos absolutos
+                  de los sistemas G54-G59, coordenadas de posición G28/G30 y último contacto de sonda PRB.</td>
+                <td class="dict-example-cell"><code>$# ; Lista offsets de trabajo</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>$G</code></td>
+                <td><span class="dict-badge dict-badge-grbl">GRBL Estado</span></td>
+                <td class="dict-desc-cell"><b>Consultar Modos Activos del Analizador:</b> Muestra los estados modales en
+                  curso (G0/G1, G54, G17, G21, G90, G94, M3/M5, T, F, S).</td>
+                <td class="dict-example-cell"><code>$G ; Muestra parser state actual</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>$I</code></td>
+                <td><span class="dict-badge dict-badge-grbl">GRBL Info</span></td>
+                <td class="dict-desc-cell"><b>Información de Compilación y Versión:</b> Muestra la versión del firmware
+                  (ej. GRBL v1.1h) y datos de personalización del microcontrolador.</td>
+                <td class="dict-example-cell"><code>$I ; Imprime versión instalada</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>$H</code></td>
+                <td><span class="dict-badge dict-badge-grbl">Homing</span></td>
+                <td class="dict-desc-cell"><b>Ciclo de Búsqueda de Referencia Home:</b> Inicia el ciclo automático de
+                  desplazamiento hacia los interruptores mecánicos fin de carrera para fijar el origen absoluto de la
+                  máquina.</td>
+                <td class="dict-example-cell"><code>$H ; Homing automático de ejes</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>$X</code></td>
+                <td><span class="dict-badge dict-badge-grbl">Alarma</span></td>
+                <td class="dict-desc-cell"><b>Desbloquear Interbloqueo de Alarma (Kill Alarm Lock):</b> Quita el bloqueo
+                  de arranque obligatorio de GRBL permitiendo mover los ejes sin necesidad de ejecutar Homing previo.
+                </td>
+                <td class="dict-example-cell"><code>$X ; Desbloqueo rápido de seguridad</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>$C</code></td>
+                <td><span class="dict-badge dict-badge-grbl">Validación</span></td>
+                <td class="dict-desc-cell"><b>Modo de Comprobación de Código G (Check Mode):</b> Procesa todo el archivo
+                  de código G verificando errores de sintaxis y arcos sin mover físicamente los motores.</td>
+                <td class="dict-example-cell"><code>$C ; Alterna modo prueba simulada</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>$100, $101, $102</code></td>
+                <td><span class="dict-badge dict-badge-grbl">Calibración</span></td>
+                <td class="dict-desc-cell"><b>Resolución de Pasos/mm (Ejes X, Y, Z):</b> Número exacto de pulsos que el
+                  driver debe emitir al motor paso a paso para desplazar la herramienta exactamente 1 milímetro.</td>
+                <td class="dict-example-cell"><code>$100=250.000 ; Pasos/mm en X</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>$130, $131, $132</code></td>
+                <td><span class="dict-badge dict-badge-grbl">Límites</span></td>
+                <td class="dict-desc-cell"><b>Recorrido Máximo Útil (Ejes X, Y, Z):</b> Longitud física mecanizable en
+                  milímetros desde el origen hasta el límite opuesto de cada guía lineal. Previene colisiones por
+                  software.</td>
+                <td class="dict-example-cell"><code>$130=300.0 ; Recorrido útil X en mm</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>?</code></td>
+                <td><span class="dict-badge dict-badge-grbl">Telemetría</span></td>
+                <td class="dict-desc-cell"><b>Consulta de Estado en Tiempo Real:</b> Comando de 1 byte que responde de
+                  inmediato con las coordenadas de máquina (MPos), coordenadas de trabajo (WPos), velocidad real y pines
+                  activados.</td>
+                <td class="dict-example-cell"><code>? ; Devuelve &lt;Idle|MPos:...&gt;</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>! y ~</code></td>
+                <td><span class="dict-badge dict-badge-grbl">Tiempo Real</span></td>
+                <td class="dict-desc-cell"><b>Pausa y Reanudación Inmediatas:</b> <code>!</code> ejecuta Feed Hold
+                  (detiene el avance en menos de 10 ms con desaceleración segura). <code>~</code> reanuda el ciclo
+                  pausado de inmediato.</td>
+                <td class="dict-example-cell"><code>! (Pausar) / ~ (Reanudar)</code></td>
+              </tr>
+              <tr data-category="grbl">
+                <td class="dict-cmd-cell"><code>Ctrl + X (0x18)</code></td>
+                <td><span class="dict-badge dict-badge-grbl">Emergencia</span></td>
+                <td class="dict-desc-cell"><b>Reset por Software Inmediato (Soft Reset):</b> Reinicia el
+                  microcontrolador al instante sin apagar la fuente de alimentación, detiene todo movimiento y restaura
+                  el estado seguro.</td>
+                <td class="dict-example-cell"><code>Ctrl+X ; Reset de firmware</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 11px; color: var(--text-muted); font-family: var(--font-mono);">Total: <b
+            id="lbl-dict-total-count" style="color: var(--cyan-primary);">44</b> comandos documentados</span>
+        <button class="btn-primary-action" id="btn-close-dict-footer">Cerrar Diccionario</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL GUÍA RÁPIDA DE OPERACIÓN CNC DIDÁCTICA ================= -->
+  <div class="modal-backdrop hidden" id="modal-manual-backdrop">
+    <div class="modal-dialog modal-manual-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-book-open modal-icon"></i>
+          <div>
+            <h2 class="modal-title">Guía Rápida de Operación CNC Didáctica</h2>
+            <span class="modal-subtitle">Procedimiento Estándar de Operación y Buenas Prácticas de Laboratorio (ESCOM -
+              IPN)</span>
+          </div>
+        </div>
+        <button class="btn-modal-close" id="btn-close-manual-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body manual-layout" style="padding: 0;">
+        <!-- Barra de navegación izquierda de etapas de operación -->
+        <nav class="manual-nav">
+          <button class="manual-nav-btn active" data-manual="man-seguridad">
+            <i class="fa-solid fa-shield-halved"></i> 1. Seguridad y EPP
+          </button>
+          <button class="manual-nav-btn" data-manual="man-conexion">
+            <i class="fa-solid fa-network-wired"></i> 2. Conexión y Homing
+          </button>
+          <button class="manual-nav-btn" data-manual="man-material">
+            <i class="fa-solid fa-screwdriver-wrench"></i> 3. Fijación y Herramienta
+          </button>
+          <button class="manual-nav-btn" data-manual="man-cero">
+            <i class="fa-solid fa-bullseye"></i> 4. Puesta a Cero (WCS)
+          </button>
+          <button class="manual-nav-btn" data-manual="man-gcode">
+            <i class="fa-solid fa-file-code"></i> 5. Carga de Código G
+          </button>
+          <button class="manual-nav-btn" data-manual="man-ejecucion">
+            <i class="fa-solid fa-play"></i> 6. Mecanizado en Vivo
+          </button>
+          <button class="manual-nav-btn" data-manual="man-finalizacion">
+            <i class="fa-solid fa-flag-checkered"></i> 7. Retirada de Pieza
+          </button>
+          <button class="manual-nav-btn" data-manual="man-glosario">
+            <i class="fa-solid fa-graduation-cap"></i> 8. Glosario Técnico
+          </button>
+        </nav>
+
+        <!-- Contenido dinámico de la etapa seleccionada -->
+        <div class="manual-content">
+          <!-- Etapa 1: Seguridad y EPP -->
+          <div class="manual-panel active" id="man-seguridad">
+            <h3 class="manual-panel-title"><i class="fa-solid fa-shield-halved"></i> Protocolo de Seguridad y Equipo de
+              Protección Personal (EPP)</h3>
+            <p class="manual-lead">Antes de encender o interactuar físicamente con la máquina CNC en el laboratorio, es
+              obligatorio cumplir rigurosamente con las siguientes normas de protección:</p>
+
+            <div class="manual-steps-list">
+              <div class="manual-step-item">
+                <div class="manual-step-num"><i class="fa-solid fa-glasses"></i></div>
+                <div class="manual-step-body">
+                  <h4>Protección Ocular Obligatoria</h4>
+                  <p>Utilice siempre lentes de seguridad de policarbonato con protección lateral contra impacto de
+                    virutas o partículas despedidas a alta velocidad. Si utiliza el módulo de <b>Diodo Láser</b>, es
+                    estrictamente obligatorio portar gafas con filtro de atenuación óptica certificado para <b>450 nm
+                      (azul/violeta)</b>.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num"><i class="fa-solid fa-shirt"></i></div>
+                <div class="manual-step-body">
+                  <h4>Vestimenta Adecuada y Cero Elementos Sueltos</h4>
+                  <p>Prohibido el uso de ropa con mangas holgadas, corbatas, bufandas o batas sueltas. El cabello largo
+                    debe estar firmemente recogido y recogido detrás de la nuca. Retire completamente pulseras, anillos,
+                    relojes metálicos y collares antes de aproximarse al cabezal rotatorio.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num"><i class="fa-solid fa-hand"></i></div>
+                <div class="manual-step-body">
+                  <h4>Parada de Emergencia (E-STOP) Inmediata</h4>
+                  <p>Localice el botón rojo de E-STOP físico de la máquina y memorice el atajo rápido de teclado
+                    <code>ESC</code> o el botón rojo en la barra superior. En caso de sonido extraño, vibración
+                    excesiva, colisión de la fresa o humo, active E-STOP inmediatamente sin dudar.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="manual-warn-box">
+              <i class="fa-solid fa-triangle-exclamation" style="font-size: 18px;"></i>
+              <span><b>Regla de Oro:</b> Jamás introduzca las manos ni acerque herramientas manuales (desarmadores,
+                pinzas) dentro del volumen de trabajo mientras el husillo esté girando o la máquina esté en estado
+                <code>RUN</code>.</span>
+            </div>
+          </div>
+
+          <!-- Etapa 2: Conexión y Homing -->
+          <div class="manual-panel" id="man-conexion">
+            <h3 class="manual-panel-title"><i class="fa-solid fa-network-wired"></i> Paso 1: Conexión Serial UART e
+              Inicialización Homing</h3>
+            <p class="manual-lead">Establezca la comunicación bidireccional entre la computadora y la placa controladora
+              CNC (Arduino Nano / Uno con GRBL v1.1):</p>
+
+            <div class="manual-steps-list">
+              <div class="manual-step-item">
+                <div class="manual-step-num">1</div>
+                <div class="manual-step-body">
+                  <h4>Conectar Cable USB y Seleccionar Puerto COM</h4>
+                  <p>Inserte el cable USB en el equipo. En el selector superior de puertos COM, elija el puerto
+                    detectado (ej. <code>COM3 - Arduino Nano / CH340</code>). La velocidad recomendada es
+                    <code>115200 baudios</code>. El indicador de estado cambiará a color verde.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">2</div>
+                <div class="manual-step-body">
+                  <h4>Desbloquear Alarma de Seguridad ($X)</h4>
+                  <p>Por diseño didáctico, GRBL arranca en estado de seguridad bloqueado <code>ALARM</code> para evitar
+                    movimientos accidentales al encender. Presione el botón naranja <b>DESBLOQUEAR ($X)</b> en la barra
+                    superior o teclee <code>$X</code> en la terminal MDI.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">3</div>
+                <div class="manual-step-body">
+                  <h4>Ejecutar Ciclo de Homing ($H)</h4>
+                  <p>En el menú <b>Máquina > Iniciar Homing ($H)</b> o enviando <code>$H</code>, la máquina moverá
+                    primero el eje Z hacia arriba y luego los ejes X e Y hacia los interruptores fin de carrera
+                    mecánicos. Esto sincroniza las coordenadas absolutas de la máquina (MCS) con la realidad física.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="manual-tip-box">
+              <i class="fa-solid fa-lightbulb" style="font-size: 16px;"></i>
+              <span><b>Consejo Práctico:</b> Si la máquina no cuenta con sensores de fin de carrera físicos instalados,
+                puede omitir el homing desbloqueando con <code>$X</code> y fijando el origen manualmente con los botones
+                ZERO.</span>
+            </div>
+          </div>
+
+          <!-- Etapa 3: Fijación y Herramienta -->
+          <div class="manual-panel" id="man-material">
+            <h3 class="manual-panel-title"><i class="fa-solid fa-screwdriver-wrench"></i> Paso 2: Fijación Segura del
+              Material y Selección de Herramienta</h3>
+            <p class="manual-lead">Prepare la pieza en bruto y configure el elemento de trabajo montado en el cabezal Z:
+            </p>
+
+            <div class="manual-grid-2col">
+              <div class="manual-info-card">
+                <h5><i class="fa-solid fa-bore-hole"></i> Fresa de Grabado / Corte (PCB)</h5>
+                <p>Inserte al menos el 80% del vástago de la fresa (carburo de tungsteno / V-bit 20° o 30°) dentro de la
+                  pinza ER11. Apriete la tuerca mandril firmemente con las dos llaves planas. <b>Requiere husillo
+                    encendido a altas RPM (10,000 - 12,000 RPM) antes de penetrar el material.</b></p>
+              </div>
+              <div class="manual-info-card">
+                <h5><i class="fa-solid fa-pencil"></i> Lápiz Didáctico de Grafito</h5>
+                <p>Ideal para prácticas iniciales de laboratorio. Coloque el adaptador elástico con el lápiz escolar en
+                  el soporte Z. Al seleccionar modo Lápiz en el software, <b>el motor del husillo permanece protegido en
+                    OFF</b> para evitar desgaste o roturas sobre papel bond.</p>
+              </div>
+            </div>
+
+            <div class="manual-steps-list mt-2">
+              <div class="manual-step-item">
+                <div class="manual-step-num"><i class="fa-solid fa-grip"></i></div>
+                <div class="manual-step-body">
+                  <h4>Sujeción Rígida a la Cama de Sacrificio</h4>
+                  <p>Fije la placa de material (fenólica, acrílico, MDF) sobre la cama usando las bridas perimetrales
+                    (clamps) o cinta doble cara de alta adherencia sin holgura. Verifique que las cabezas de los
+                    tornillos de sujeción queden fuera de la trayectoria de corte de la herramienta.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="manual-tip-box">
+              <i class="fa-solid fa-circle-check" style="font-size: 16px;"></i>
+              <span>Para cambiar la modalidad de trabajo, haga clic en el botón <b>"Herramienta"</b> en la pestaña
+                superior derecha o en <b>Herramientas > Tipo de Herramienta</b>.</span>
+            </div>
+          </div>
+
+          <!-- Etapa 4: Cero Pieza WCS -->
+          <div class="manual-panel" id="man-cero">
+            <h3 class="manual-panel-title"><i class="fa-solid fa-bullseye"></i> Paso 3: Puesta a Cero de Trabajo (Cero
+              Pieza / WCS G54)</h3>
+            <p class="manual-lead">Haga coincidir el origen de coordenadas de trabajo de su diseño (X0, Y0, Z0) con la
+              esquina de referencia física de la placa:</p>
+
+            <div class="manual-steps-list">
+              <div class="manual-step-item">
+                <div class="manual-step-num">1</div>
+                <div class="manual-step-body">
+                  <h4>Puesta a Cero en el Plano XY</h4>
+                  <p>Use las teclas de flecha del teclado o el panel <b>JOG MANUAL</b> para mover el cabezal sobre la
+                    esquina inferior izquierda de su material. Una vez alineada la punta de la herramienta con la
+                    esquina, presione el botón <b>ZERO XY</b>. El visor DRO marcará <code>X: 0.000</code> e
+                    <code>Y: 0.000</code>.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">2</div>
+                <div class="manual-step-body">
+                  <h4>Calibración del Eje Z con Método del Papel</h4>
+                  <p>Coloque una tira de papel bond común (espesor aproximado: 0.1 mm) sobre la superficie del material.
+                    Con el paso de Jog en <code>0.1 mm</code> o <code>0.01 mm</code>, baje el eje Z lentamente mientras
+                    desliza el papel suavemente con los dedos. En el instante exacto en que sienta fricción o
+                    resistencia ligera al jalar el papel, detenga el descenso.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">3</div>
+                <div class="manual-step-body">
+                  <h4>Fijar Cero Z y Retraer Herramienta a Altura Segura</h4>
+                  <p>Presione el botón <b>ZERO Z</b>. El DRO marcará <code>Z: 0.000</code>. A continuación, eleve
+                    inmediatamente el cabezal Z al menos <b>+5.0 mm</b> con el botón <code>Z+</code> para evitar rayar
+                    la pieza antes del inicio.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="manual-tip-box">
+              <i class="fa-solid fa-microchip" style="font-size: 16px;"></i>
+              <span><b>Con Sonda Touch Plate:</b> Si utiliza una placa metálica de contacto táctil, coloque la sonda
+                sobre la pieza y ejecute la macro <b>Sonda Cero Z</b> (comando
+                <code>G38.2 Z-20 F100; G92 Z5.0; G0 Z15.0</code>).</span>
+            </div>
+          </div>
+
+          <!-- Etapa 5: Carga de G-Code -->
+          <div class="manual-panel" id="man-gcode">
+            <h3 class="manual-panel-title"><i class="fa-solid fa-file-code"></i> Paso 4: Carga, Inspección 3D y
+              Validación de Límites</h3>
+            <p class="manual-lead">Cargue y verifique el programa numérico generado por su software CAM (FlatCAM, Fusion
+              360, LaserGRBL, CopperCAM):</p>
+
+            <div class="manual-steps-list">
+              <div class="manual-step-item">
+                <div class="manual-step-num">1</div>
+                <div class="manual-step-body">
+                  <h4>Cargar Archivo de Maquinado</h4>
+                  <p>Presione el botón <b>"Abrir Archivo G-Code"</b> en la barra superior o utilice el atajo rápido
+                    <code>Ctrl + O</code>. Seleccione un archivo con extensión <code>.nc</code>, <code>.gcode</code>,
+                    <code>.gc</code>, <code>.tap</code> o <code>.ngc</code>.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">2</div>
+                <div class="manual-step-body">
+                  <h4>Inspección Visual en el Renderizador 2D / 3D</h4>
+                  <p>Examine la trayectoria en el lienzo gráfico interactivo. Puede alternar entre vista de planta
+                    (<b>XY</b>), vista frontal (<b>XZ</b>) o perspectiva isométrica (<b>3D</b>). Use la rueda del ratón
+                    para hacer zoom hacia las pistas y arrastre para orbitar el cubo ViewCube.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">3</div>
+                <div class="manual-step-body">
+                  <h4>Comprobación de Alerta de Límites de la Máquina</h4>
+                  <p>El software analiza automáticamente las coordenadas mínimas y máximas del programa. Si alguna
+                    trayectoria sobrepasa las dimensiones físicas útiles de la máquina (ej. 300 × 200 mm), aparecerá un
+                    recuadro amarillo de advertencia en la esquina inferior izquierda indicando el exceso en milímetros
+                    para evitar colisiones mecánicas.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="manual-tip-box">
+              <i class="fa-solid fa-clock" style="font-size: 16px;"></i>
+              <span>Verifique el tiempo estimado total de mecanizado en la barra inferior (ej. <code>12m 45s</code>) y
+                el conteo de líneas antes de arrancar.</span>
+            </div>
+          </div>
+
+          <!-- Etapa 6: Mecanizado en Vivo -->
+          <div class="manual-panel" id="man-ejecucion">
+            <h3 class="manual-panel-title"><i class="fa-solid fa-play"></i> Paso 5: Mecanizado en Vivo, Control de
+              Avance y Supervisión</h3>
+            <p class="manual-lead">Ejecute el programa de corte con supervisión activa de parámetros de telemetría:</p>
+
+            <div class="manual-steps-list">
+              <div class="manual-step-item">
+                <div class="manual-step-num">1</div>
+                <div class="manual-step-body">
+                  <h4>Encendido Previo del Husillo (Modo Fresa)</h4>
+                  <p>Si está trabajando con fresa CNC, presione el botón <b>Spindle ON</b> antes de iniciar para
+                    asegurar que el motor alcance su velocidad de régimen (10,000 - 12,000 RPM). En modo Láser o Lápiz,
+                    el sistema gestionará el encendido automáticamente según el código.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">2</div>
+                <div class="manual-step-body">
+                  <h4>Iniciar Ejecución (START)</h4>
+                  <p>Presione el botón verde <b>START</b>. La máquina comenzará a transmitir los bloques de código G
+                    hacia el búfer planificador de GRBL. El estado operativo cambiará a <code>RUN</code>.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">3</div>
+                <div class="manual-step-body">
+                  <h4>Supervisión Visual en Vivo (Ruta Recorrida)</h4>
+                  <p>A medida que la herramienta física se desplaza sobre el material, el visualizador colorea
+                    exactamente detrás de la punta de la herramienta la trayectoria que ya fue completada (verde para
+                    fresa, dorado para lápiz, púrpura para láser), manteniendo en color cian las líneas que faltan por
+                    recorrer.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">4</div>
+                <div class="manual-step-body">
+                  <h4>Ajuste Dinámico de Avance (Feed Override)</h4>
+                  <p>Si nota vibraciones o desea acelerar el maquinado, mueva el deslizador <b>Feed Override</b> (entre
+                    10% y 200%). El sistema ajustará la velocidad en tiempo real sin necesidad de reiniciar el programa.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="manual-warn-box">
+              <i class="fa-solid fa-pause" style="font-size: 16px;"></i>
+              <span><b>Interrupción Segura:</b> Para pausar momentáneamente la máquina y examinar la pieza, presione la
+                <b>Barra Espaciadora</b> o el botón <b>PAUSA</b>. Para reanudar el corte, presione <b>START</b>
+                nuevamente.</span>
+            </div>
+          </div>
+
+          <!-- Etapa 7: Finalización y Retirada -->
+          <div class="manual-panel" id="man-finalizacion">
+            <h3 class="manual-panel-title"><i class="fa-solid fa-flag-checkered"></i> Paso 6: Conclusión del Programa,
+              Limpieza y Retirada de Pieza</h3>
+            <p class="manual-lead">Procedimiento correcto y seguro al concluir el ciclo de maquinado:</p>
+
+            <div class="manual-steps-list">
+              <div class="manual-step-item">
+                <div class="manual-step-num">1</div>
+                <div class="manual-step-body">
+                  <h4>Verificar Apagado Automático del Husillo</h4>
+                  <p>Al llegar al final del programa (comando <code>M30</code> o <code>M2</code>), la barra de progreso
+                    marcará el 100%, el husillo se apagará automáticamente y el estado del controlador volverá a
+                    <code>IDLE</code>.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">2</div>
+                <div class="manual-step-body">
+                  <h4>Ejecutar Aparcamiento Seguro (Safe Park)</h4>
+                  <p>En el menú <b>Herramientas > Comandos Rápidos de Usuario</b>, ejecute la macro <b>Safe Park</b>
+                    (comando <code>G90; G0 Z25.0; G0 X0 Y200.0</code>). La máquina elevará la herramienta a una altura
+                    segura y adelantará la mesa hacia el operador para facilitar el acceso.</p>
+                </div>
+              </div>
+              <div class="manual-step-item">
+                <div class="manual-step-num">3</div>
+                <div class="manual-step-body">
+                  <h4>Aspiración de Virutas y Desanclaje</h4>
+                  <p>Aspire las virutas o polvo con una aspiradora de taller o brocha suave. <b>Nunca sople con la
+                      boca</b> para evitar que las partículas de fibra de vidrio o acrílico penetren en los ojos o vías
+                    respiratorias. Afloje las bridas y retire la pieza terminada.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="manual-tip-box">
+              <i class="fa-solid fa-power-off" style="font-size: 16px;"></i>
+              <span>Al terminar la sesión de laboratorio, apague el interruptor de la fuente de alimentación de la
+                máquina y desconecte el cable USB de la computadora.</span>
+            </div>
+          </div>
+
+          <!-- Etapa 8: Glosario Técnico -->
+          <div class="manual-panel" id="man-glosario">
+            <h3 class="manual-panel-title"><i class="fa-solid fa-graduation-cap"></i> Glosario Didáctico de Términos y
+              Conceptos CNC</h3>
+            <p class="manual-lead">Conceptos fundamentales de manufactura por control numérico computarizado (ESCOM -
+              IPN):</p>
+
+            <div class="manual-grid-2col">
+              <div class="manual-info-card">
+                <h5>WCS (Work Coordinate System)</h5>
+                <p>Sistema de coordenadas de trabajo de la pieza (G54). Es el origen (0,0,0) asignado libremente por el
+                  usuario sobre el material para que coincida con el plano CAD/CAM.</p>
+              </div>
+              <div class="manual-info-card">
+                <h5>MCS (Machine Coordinate System)</h5>
+                <p>Sistema de coordenadas absoluto e inmutable de la máquina. Está referenciado físicamente a los
+                  interruptores de límite (Homing) y no depende del diseño de la pieza.</p>
+              </div>
+              <div class="manual-info-card">
+                <h5>DRO (Digital Read Out)</h5>
+                <p>Visualizador digital de posición en pantalla que muestra en tiempo real las coordenadas numéricas
+                  instantáneas de los ejes X, Y y Z en milímetros o pulgadas.</p>
+              </div>
+              <div class="manual-info-card">
+                <h5>Feed Rate (Velocidad de Avance - F)</h5>
+                <p>Rapidez lineal con la que la herramienta avanza a través del material cortándolo. Se expresa en
+                  milímetros por minuto (mm/min).</p>
+              </div>
+              <div class="manual-info-card">
+                <h5>Spindle RPM (Velocidad de Husillo - S)</h5>
+                <p>Número de revoluciones por minuto del motor principal que hace rotar la fresa de corte para arrancar
+                  viruta del material.</p>
+              </div>
+              <div class="manual-info-card">
+                <h5>Jog Manual</h5>
+                <p>Modo de movimiento manual paso a paso que permite al operador posicionar los ejes libremente mediante
+                  botones o atajos de teclado sin ejecutar un programa.</p>
+              </div>
+              <div class="manual-info-card">
+                <h5>Pinza Portaherramientas ER11</h5>
+                <p>Mandril de precisión autocentrante con ranuras cónicas que sujeta el vástago cilíndrico de la fresa
+                  contra el eje del motor para evitar vibraciones o excentricidad.</p>
+              </div>
+              <div class="manual-info-card">
+                <h5>Cama de Sacrificio (Wasteboard)</h5>
+                <p>Superficie de madera MDF o placa reemplazable colocada sobre la mesa de aluminio para permitir que
+                  las brocas penetren ligeramente sin dañar la estructura de la máquina.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: flex-end; align-items: center;">
+        <button class="btn-primary-action" id="btn-close-manual-footer">Entendido / Cerrar Guía</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL ALERTA DE SEGURIDAD (INTERBLOQUEO CNC) ================= -->
+  <div class="modal-backdrop hidden" id="modal-seguridad-backdrop">
+    <div class="modal-dialog modal-seguridad">
+      <div class="modal-header header-seguridad">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-shield-halved modal-icon-seguridad"></i>
+          <h2 class="modal-title" id="lbl-seguridad-titulo">Bloqueo de Seguridad</h2>
+          <span class="modal-subtitle">Protocolo de Interbloqueo CNC (ESCOM - IPN)</span>
+        </div>
+        <button class="btn-modal-close" id="btn-close-seguridad-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body modal-seguridad-body">
+        <div class="seguridad-aviso-box">
+          <i class="fa-solid fa-triangle-exclamation icon-alerta-grande"></i>
+          <div class="seguridad-textos">
+            <h4 id="lbl-seguridad-encabezado">No se puede apagar el husillo durante el mecanizado</h4>
+            <p id="lbl-seguridad-descripcion">
+              El husillo (Spindle) no puede desactivarse mientras el programa de mecanizado está en ejecución.
+              Intentar cortar material con la fresa detenida provocará la fractura inmediata de la herramienta de corte,
+              daños graves a la pieza de trabajo y sobrecarga en los motores de avance.
+            </p>
+          </div>
+        </div>
+        <div class="seguridad-recomendacion">
+          <i class="fa-solid fa-circle-info"></i>
+          <span id="lbl-seguridad-accion"><b>Acción requerida:</b> Si necesita detener el husillo, presione primero
+            <b>PAUSA</b> o <b>DETENER</b> en el panel de control de ejecución.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary-action btn-danger-action" id="btn-entendido-seguridad">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE MAQUINADO FINALIZADO ================= -->
+  <div class="modal-backdrop hidden" id="modal-fin-mecanizado-backdrop">
+    <div class="modal-dialog modal-fin-mecanizado">
+      <div class="modal-header header-fin-mecanizado">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-circle-check modal-icon-fin"></i>
+          <h2 class="modal-title" id="lbl-fin-titulo">Mecanizado Finalizado</h2>
+          <span class="modal-subtitle" id="lbl-fin-subtitulo">Programa concluido satisfactoriamente</span>
+        </div>
+        <button class="btn-modal-close" id="btn-close-fin-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body modal-fin-body">
+        <div class="fin-aviso-box">
+          <i class="fa-solid fa-flag-checkered icon-fin-grande"></i>
+          <div class="fin-textos">
+            <h4 id="lbl-fin-encabezado">¡Trabajo completado con éxito!</h4>
+            <p id="lbl-fin-descripcion">
+              Se han ejecutado todas las líneas del programa G-code y la máquina ha retornado a estado seguro.
+            </p>
+          </div>
+        </div>
+
+        <div class="fin-metricas-grid">
+          <div class="fin-metrica-card">
+            <div class="fin-metrica-icono"><i class="fa-solid fa-stopwatch"></i></div>
+            <div class="fin-metrica-info">
+              <span class="fin-metrica-label">Tiempo Real Invertido</span>
+              <span class="fin-metrica-valor text-cyan" id="lbl-fin-tiempo-real">00:00</span>
+            </div>
+          </div>
+          <div class="fin-metrica-card">
+            <div class="fin-metrica-icono"><i class="fa-solid fa-file-code"></i></div>
+            <div class="fin-metrica-info">
+              <span class="fin-metrica-label">Archivo de Código G</span>
+              <span class="fin-metrica-valor" id="lbl-fin-archivo">--</span>
+            </div>
+          </div>
+          <div class="fin-metrica-card">
+            <div class="fin-metrica-icono"><i class="fa-solid fa-list-check"></i></div>
+            <div class="fin-metrica-info">
+              <span class="fin-metrica-label">Líneas Procesadas</span>
+              <span class="fin-metrica-valor text-green" id="lbl-fin-lineas">0 / 0</span>
+            </div>
+          </div>
+          <div class="fin-metrica-card">
+            <div class="fin-metrica-icono"><i class="fa-solid fa-screwdriver-wrench"></i></div>
+            <div class="fin-metrica-info">
+              <span class="fin-metrica-label">Herramienta Utilizada</span>
+              <span class="fin-metrica-valor" id="lbl-fin-herramienta">Fresa CNC</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer footer-fin-mecanizado">
+        <button class="btn-secondary-action" id="btn-ver-historial-fin"><i class="fa-solid fa-clock-rotate-left"></i>
+          Ver en Historial</button>
+        <button class="btn-primary-action btn-success-action" id="btn-aceptar-fin"><i class="fa-solid fa-check"></i>
+          Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL AJUSTE DE VELOCIDAD DE AVANCE (FEEDRATE F) ================= -->
+  <div class="modal-backdrop hidden" id="modal-adjust-feed-backdrop">
+    <div class="modal-dialog" style="max-width: 520px;">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-gauge-simple-high modal-icon text-cyan"></i>
+          <h2 class="modal-title">Ajuste de Velocidad de Avance (Feedrate F)</h2>
+          <span class="modal-subtitle">Acelera o adapta la velocidad de corte del archivo G-Code</span>
+        </div>
+        <button class="btn-modal-close" id="btn-close-feed-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <div
+          style="background: rgba(0, 229, 255, 0.06); border: 1px solid rgba(0, 229, 255, 0.2); border-radius: 8px; padding: 12px; margin-bottom: 15px;">
+          <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 4px;">Velocidad actual detectada en el
+            programa:</div>
+          <div style="font-size: 14px; font-weight: 600; font-family: var(--font-mono); color: var(--cyan-primary);"
+            id="lbl-feed-actual-detectado">F120.0 mm/min (Corte XY) | F35.0 mm/min (Z)</div>
+          <small style="color: var(--text-muted); display: block; margin-top: 4px;">Archivos generados por FlatCAM
+            suelen venir con F120 mm/min (2 mm/s). Puede incrementarla a valores más adecuados para su trabajo.</small>
+        </div>
+
+        <label style="font-size: 12px; font-weight: 600; margin-bottom: 8px; display: block;">Perfiles Rápidos
+          Sugeridos:</label>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px;">
+          <button type="button" class="btn-secondary-action btn-feed-preset" data-feed="300" data-feed-z="100"
+            style="padding: 8px; text-align: left;">
+            <div style="font-weight: bold; color: var(--cyan-primary);">300 mm/min</div>
+            <div style="font-size: 10.5px; color: var(--text-muted);">Fresado Fino PCB (2.5x)</div>
+          </button>
+          <button type="button" class="btn-secondary-action btn-feed-preset" data-feed="600" data-feed-z="150"
+            style="padding: 8px; text-align: left;">
+            <div style="font-weight: bold; color: var(--green-start);">600 mm/min</div>
+            <div style="font-size: 10.5px; color: var(--text-muted);">Fresado Estándar PCB (5x)</div>
+          </button>
+          <button type="button" class="btn-secondary-action btn-feed-preset" data-feed="1000" data-feed-z="300"
+            style="padding: 8px; text-align: left;">
+            <div style="font-weight: bold; color: #f59e0b;">1000 mm/min</div>
+            <div style="font-size: 10.5px; color: var(--text-muted);">Lápiz Didáctico / Plotter (8x)</div>
+          </button>
+          <button type="button" class="btn-secondary-action btn-feed-preset" data-feed="1500" data-feed-z="500"
+            style="padding: 8px; text-align: left;">
+            <div style="font-weight: bold; color: #a855f7;">1500 mm/min</div>
+            <div style="font-size: 10.5px; color: var(--text-muted);">Grabado Láser / Rápido (12x)</div>
+          </button>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label>Avance de Corte XY (F en mm/min):</label>
+            <input type="number" class="form-control" id="input-new-feed-xy" value="600" min="10" max="5000" step="50">
+          </div>
+          <div class="form-group">
+            <label>Avance de Penetración Z (mm/min):</label>
+            <input type="number" class="form-control" id="input-new-feed-z" value="150" min="10" max="2000" step="25">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary-action" id="btn-cancel-feed-modal">Cancelar</button>
+        <button class="btn-primary-action" id="btn-apply-feed-modal"><i class="fa-solid fa-bolt"></i> Aplicar al Código
+          G</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL BORRAR RANGO DE LÍNEAS G-CODE ================= -->
+  <div class="modal-backdrop hidden" id="modal-delete-range-backdrop">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-scissors modal-icon text-red"></i>
+          <h2 class="modal-title">Borrar Rango de Líneas</h2>
+          <span class="modal-subtitle">Elimina un bloque continuo de instrucciones G-Code</span>
+        </div>
+        <button class="btn-modal-close" id="btn-close-delete-range-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">
+          Indique el número de línea inicial y final del bloque que desea eliminar del programa actual:
+        </p>
+        <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+          <div class="form-group">
+            <label for="input-range-start">Desde línea:</label>
+            <input type="number" class="form-control" id="input-range-start" min="1" value="1">
+          </div>
+          <div class="form-group">
+            <label for="input-range-end">Hasta línea:</label>
+            <input type="number" class="form-control" id="input-range-end" min="1" value="1">
+          </div>
+        </div>
+        <div id="lbl-range-preview" style="font-size: 11.5px; color: var(--cyan-primary); background: rgba(0,229,255,0.08); padding: 8px 10px; border-radius: 6px; border: 1px solid rgba(0,229,255,0.2);">
+          Se eliminará 1 línea.
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="btn-secondary-action" id="btn-cancel-delete-range">Cancelar</button>
+        <button type="button" class="btn-danger-action" id="btn-confirm-delete-range">
+          <i class="fa-solid fa-trash-can"></i> Eliminar Rango
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL EDITOR COMPLETO DE CÓDIGO G ================= -->
+  <div class="modal-backdrop hidden" id="modal-gcode-editor-backdrop">
+    <div class="modal-dialog modal-large" style="max-width: 900px; display: flex; flex-direction: column; max-height: 85vh;">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-file-code modal-icon text-cyan"></i>
+          <h2 class="modal-title">Editor de Programa G-Code</h2>
+          <span class="modal-subtitle">Edición libre, inserción masiva y corrección de instrucciones</span>
+        </div>
+        <button class="btn-modal-close" id="btn-close-gcode-editor-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 8px; flex: 1; overflow: hidden; padding: 12px 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 12px; color: var(--text-muted);" id="lbl-editor-line-stats">0 líneas</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" class="btn-secondary-action" id="btn-editor-clean-empty" style="padding: 4px 10px; font-size: 11px;">
+              <i class="fa-solid fa-filter"></i> Quitar líneas vacías
+            </button>
+            <button type="button" class="btn-secondary-action" id="btn-editor-uppercase" style="padding: 4px 10px; font-size: 11px;">
+              <i class="fa-solid fa-font"></i> Mayúsculas
+            </button>
+          </div>
+        </div>
+        <textarea id="textarea-gcode-full" spellcheck="false"
+          style="width: 100%; flex: 1; min-height: 380px; font-family: var(--font-mono); font-size: 12px; background: #06080a; color: #e2e8f0; border: 1px solid var(--border-color); border-radius: 6px; padding: 10px; resize: none; line-height: 1.45; outline: none; white-space: pre; tab-size: 4;"
+          placeholder="Pegue o escriba comandos G-Code aquí..."></textarea>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 11px; color: var(--text-muted);">
+          <i class="fa-solid fa-circle-info text-cyan"></i> Al guardar, se sincronizará el visualizador 3D y el envío secuencial a la máquina.
+        </span>
+        <div style="display: flex; gap: 8px;">
+          <button type="button" class="btn-secondary-action" id="btn-cancel-gcode-editor">Cancelar</button>
+          <button type="button" class="btn-primary-action" id="btn-save-gcode-editor">
+            <i class="fa-solid fa-floppy-disk"></i> Guardar y Aplicar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENÚ CONTEXTUAL FLOTANTE PARA G-CODE -->
+  <div class="gcode-context-menu hidden" id="gcode-context-menu">
+    <button type="button" class="ctx-item" id="ctx-gcode-edit"><i class="fa-solid fa-pen text-cyan"></i> Editar línea (F2)</button>
+    <button type="button" class="ctx-item" id="ctx-gcode-add-above"><i class="fa-solid fa-turn-up text-cyan"></i> Insertar línea arriba</button>
+    <button type="button" class="ctx-item" id="ctx-gcode-add-below"><i class="fa-solid fa-turn-down text-cyan"></i> Insertar línea abajo</button>
+    <div class="ctx-divider"></div>
+    <button type="button" class="ctx-item text-red" id="ctx-gcode-delete"><i class="fa-solid fa-trash-can"></i> Borrar seleccionadas (Supr)</button>
+    <button type="button" class="ctx-item" id="ctx-gcode-delete-range"><i class="fa-solid fa-scissors"></i> Borrar rango...</button>
+    <div class="ctx-divider"></div>
+    <button type="button" class="ctx-item" id="ctx-gcode-copy"><i class="fa-solid fa-copy"></i> Copiar comando</button>
+  </div>
+
+  <!-- ================= MODAL SELECCIÓN DE HERRAMIENTA (FRESA / LÁPIZ) ================= -->
+  <div class="modal-backdrop hidden" id="modal-tool-backdrop">
+    <div class="modal-dialog modal-tool-dialog">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-screwdriver-wrench modal-icon"></i>
+          <h2 class="modal-title">Selección de Herramienta CNC</h2>
+          <span class="modal-subtitle">Configuración del elemento de trabajo montado (ESCOM - IPN)</span>
+        </div>
+        <button class="btn-modal-close" id="btn-close-tool-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body">
+        <p class="tool-modal-instruction">Seleccione la herramienta montada en el cabezal de la máquina CNC:</p>
+        <div class="tool-cards-grid">
+          <!-- Tarjeta 1: Fresa de corte CNC -->
+          <div class="tool-select-card active" id="card-tool-fresa" data-tool="fresa">
+            <div class="tool-select-indicator"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="tool-badge-pill" id="badge-tool-fresa">CORTE &amp; FRESADO</div>
+            <div class="tool-preview-box">
+              <i class="fa-solid fa-bore-hole tool-preview-icon"></i>
+            </div>
+            <h3 class="tool-card-title" id="title-card-tool-fresa">Fresa CNC</h3>
+          </div>
+
+          <!-- Tarjeta 2: Lápiz -->
+          <div class="tool-select-card" id="card-tool-lapiz" data-tool="lapiz">
+            <div class="tool-select-indicator"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="tool-badge-pill tool-badge-pencil" id="badge-tool-lapiz">DIBUJO DIDÁCTICO</div>
+            <div class="tool-preview-box tool-preview-pencil">
+              <i class="fa-solid fa-pencil tool-preview-icon"></i>
+            </div>
+            <h3 class="tool-card-title" id="title-card-tool-lapiz">Lápiz Didáctico</h3>
+          </div>
+
+          <!-- Tarjeta 3: Diodo Láser -->
+          <div class="tool-select-card" id="card-tool-laser" data-tool="laser">
+            <div class="tool-select-indicator"><i class="fa-solid fa-circle-check"></i></div>
+            <div class="tool-badge-pill tool-badge-laser" id="badge-tool-laser">GRABADO &amp; CORTE LÁSER</div>
+            <div class="tool-preview-box tool-preview-laser">
+              <i class="fa-solid fa-bolt tool-preview-icon"></i>
+            </div>
+            <h3 class="tool-card-title" id="title-card-tool-laser">Diodo Láser</h3>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary-action" id="btn-cancel-tool">Cerrar</button>
+        <button class="btn-primary-action" id="btn-apply-tool">Aplicar Herramienta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL HISTORIAL DE TRABAJO (RF-10 / C.U-06-03 / C.U-06-04) ================= -->
+  <div class="modal-backdrop hidden" id="modal-historial-backdrop">
+    <div class="modal-dialog modal-large">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-clock-rotate-left modal-icon"></i>
+          <h2 class="modal-title">Historial de Trabajo y Registro de Eventos</h2>
+          <span class="modal-subtitle">Registro cronológico de ejecuciones de programas G-Code, duración y estado
+            final</span>
+        </div>
+        <button class="btn-modal-close" id="btn-close-historial-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <!-- KPI Cards Summary -->
+        <div class="kpi-historial-grid">
+          <div class="kpi-card">
+            <span class="kpi-label"><i class="fa-solid fa-play"></i> Total Trabajos</span>
+            <span class="kpi-value" id="kpi-historial-total">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label"><i class="fa-solid fa-stopwatch"></i> Tiempo Acumulado</span>
+            <span class="kpi-value" id="kpi-historial-tiempo">00:00:00</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label"><i class="fa-solid fa-circle-check"></i> Tasa de Éxito</span>
+            <span class="kpi-value" id="kpi-historial-exito" style="color: #10b981;">100%</span>
+          </div>
+        </div>
+
+        <!-- Toolbar: Search and Export/Clear -->
+        <div class="historial-toolbar">
+          <input type="text" class="historial-search-input" id="input-search-historial"
+            placeholder="Buscar por nombre de archivo o estado...">
+          <div class="historial-actions-group">
+            <button class="btn-secondary-action" id="btn-export-historial-json"
+              style="padding: 6px 12px; font-size: 11px;"><i class="fa-solid fa-file-code"></i> JSON</button>
+            <button class="btn-secondary-action" id="btn-export-historial-csv"
+              style="padding: 6px 12px; font-size: 11px;"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            <button class="btn-secondary-action" id="btn-clear-historial"
+              style="padding: 6px 12px; font-size: 11px; color: #ef4444;"><i class="fa-solid fa-trash-can"></i>
+              Limpiar</button>
+          </div>
+        </div>
+
+        <!-- Table of Executions -->
+        <div class="table-historial-container">
+          <table class="table-historial">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Fecha y Hora</th>
+                <th>Archivo</th>
+                <th>Herramienta</th>
+                <th>Duración</th>
+                <th>Líneas</th>
+                <th>Resultado</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-historial">
+              <tr>
+                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">No hay trabajos
+                  registrados en el historial de esta estación.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="historial-footer-info" id="historial-footer-info"
+          style="font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 6px;">
+          <i class="fa-solid fa-database" style="color: var(--cyan-primary);"></i>
+          <span>Registro local sincronizado (localStorage)</span>
+        </div>
+        <button class="btn-primary-action" id="btn-close-historial-bottom">Cerrar Historial</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL TUTORIAL INTERACTIVO (RNF-06 / C.U-06-05) ================= -->
+  <div class="modal-backdrop hidden" id="modal-tutorial-backdrop">
+    <div class="modal-dialog modal-large">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <i class="fa-solid fa-graduation-cap modal-icon"></i>
+          <h2 class="modal-title">Tutorial de Bienvenida: Estación de Control CNC</h2>
+          <span class="modal-subtitle">Guía interactiva didáctica paso a paso para la operación segura de máquinas CNC
+            (GRBL v1.1)</span>
+        </div>
+        <button class="btn-modal-close" id="btn-close-tutorial-modal"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="modal-body">
+        <!-- 5-Step Stepper Header -->
+        <div class="tutorial-stepper">
+          <div class="tutorial-step-dot active" data-step="1">1</div>
+          <div class="tutorial-step-line"></div>
+          <div class="tutorial-step-dot" data-step="2">2</div>
+          <div class="tutorial-step-line"></div>
+          <div class="tutorial-step-dot" data-step="3">3</div>
+          <div class="tutorial-step-line"></div>
+          <div class="tutorial-step-dot" data-step="4">4</div>
+          <div class="tutorial-step-line"></div>
+          <div class="tutorial-step-dot" data-step="5">5</div>
+        </div>
+
+        <div class="tutorial-card-body">
+          <!-- Step 1: Conexión Serial -->
+          <div class="tutorial-pane active" id="tutorial-pane-1">
+            <h3><i class="fa-solid fa-network-wired"></i> Paso 1: Conexión Serial con el Controlador GRBL</h3>
+            <p>La estación de control se comunica con el microcontrolador (Arduino Nano / Uno con firmware GRBL v1.1)
+              mediante enlace serial USB a <b>115200 baudios</b> (RF-01).</p>
+            <div class="tutorial-tips-grid">
+              <div class="tutorial-tip-card">
+                <h4><i class="fa-solid fa-plug text-cyan"></i> Detección Automática (Hot-Plug)</h4>
+                <p>El sistema escanea periódicamente los puertos COM disponibles. Al conectar el cable USB del CNC, el
+                  puerto aparece en la lista. Selecciona el puerto COM para iniciar la conexión.</p>
+              </div>
+              <div class="tutorial-tip-card">
+                <h4><i class="fa-solid fa-laptop-code text-cyan"></i> Modo Virtual Didáctico</h4>
+                <p>Si no cuentas con una máquina física conectada, selecciona el <b>Simulador Virtual</b> para practicar
+                  todas las funciones del laboratorio con seguridad.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Jogging & Cero Pieza -->
+          <div class="tutorial-pane" id="tutorial-pane-2">
+            <h3><i class="fa-solid fa-arrows-up-down-left-right"></i> Paso 2: Control Manual (Jogging) y Fijación de
+              Origen</h3>
+            <p>Desplaza la herramienta en los ejes X, Y y Z usando el panel táctil o el teclado de la computadora
+              (RF-03, RF-05).</p>
+            <div class="tutorial-tips-grid">
+              <div class="tutorial-tip-card">
+                <h4><i class="fa-solid fa-keyboard text-cyan"></i> Atajos de Teclado</h4>
+                <p>Usa <b>← / →</b> para el Eje X, <b>↑ / ↓</b> para el Eje Y, y <b>RePág / AvPág</b> para subir/bajar
+                  el Eje Z. Elige pasos de 0.1, 1, 10 o 100 mm.</p>
+              </div>
+              <div class="tutorial-tip-card">
+                <h4><i class="fa-solid fa-location-crosshairs text-cyan"></i> Cero Pieza (WCS G10 L20 P1)</h4>
+                <p>Coloca la herramienta en la esquina inferior izquierda de tu material y presiona <b>Cero XYZ</b> para
+                  establecer las coordenadas de trabajo de la pieza.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Carga de G-Code & Visualizador -->
+          <div class="tutorial-pane" id="tutorial-pane-3">
+            <h3><i class="fa-solid fa-cube"></i> Paso 3: Carga de Archivos G-Code y Visualizador 3D</h3>
+            <p>Importa archivos con extensión <code>.nc</code>, <code>.gcode</code>, <code>.gc</code> o <code>.ngc</code>. El sistema validará la sintaxis y
+              renderizará la trayectoria en el lienzo gráfico (RF-02, RF-04).</p>
+            <div class="tutorial-tips-grid">
+              <div class="tutorial-tip-card">
+                <h4><i class="fa-solid fa-eye text-cyan"></i> Navegación Multivista</h4>
+                <p>Alterna entre vista 3D isométrica, XY (planta) y XZ (frontal). Mantén clic izquierdo y arrastra para
+                  rotar, o rueda del ratón para hacer zoom.</p>
+              </div>
+              <div class="tutorial-tip-card">
+                <h4><i class="fa-solid fa-ruler-combined text-cyan"></i> Comprobación de Límites</h4>
+                <p>El sistema calcula las dimensiones X, Y, Z del programa y te alertará si el corte excede el área
+                  física de trabajo de tu máquina.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 4: Selección de Herramientas & Husillo -->
+          <div class="tutorial-pane" id="tutorial-pane-4">
+            <h3><i class="fa-solid fa-pen-ruler"></i> Paso 4: Selección de Herramienta y Seguridad</h3>
+            <p>Selecciona la herramienta adecuada según la práctica de laboratorio que vayas a realizar (RF-09, RNF-05).
+            </p>
+            <div class="tutorial-tips-grid">
+              <div class="tutorial-tip-card">
+                <h4><i class="fa-solid fa-pencil text-cyan"></i> Modo Lápiz Didáctico</h4>
+                <p>Recomendado para prácticas iniciales en papel o cartulina. El motor del husillo se bloquea
+                  automáticamente al 100% para evitar accidentes mecánicos.</p>
+              </div>
+              <div class="tutorial-tip-card">
+                <h4><i class="fa-solid fa-shield-halved text-cyan"></i> Interbloqueo de Fresa</h4>
+                <p>En modo fresa CNC, el sistema bloquea cortes si el husillo está apagado para evitar la rotura de la
+                  fresa y proteger el material.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 5: Modo Simulación Virtual & Ejecución Segura -->
+          <div class="tutorial-pane" id="tutorial-pane-5">
+            <h3><i class="fa-solid fa-laptop-code"></i> Paso 5: Modo Simulación Virtual y Parada de Emergencia</h3>
+            <p>Valida siempre tu programa antes de realizar el corte real con el husillo (RF-07, RF-11).</p>
+            <div class="tutorial-tips-grid">
+              <div class="tutorial-tip-card">
+                <h4><i class="fa-solid fa-play text-cyan"></i> Modo Simulación en Puertos COM</h4>
+                <p>Selecciona el <b>Simulador Virtual</b> en el selector de puertos COM para ensayar la trayectoria y
+                  coordenadas sin energizar motores físicos.</p>
+              </div>
+              <div class="tutorial-tip-card">
+                <h4><i class="fa-solid fa-triangle-exclamation text-red"></i> Parada E-STOP (Tecla ESC)</h4>
+                <p>En caso de cualquier anomalía o riesgo, presiona el botón rojo <b>E-STOP</b> o la tecla <b>Escape
+                    (ESC)</b> para detener de inmediato todo movimiento.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer tutorial-footer">
+        <label
+          style="display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--text-muted); cursor: pointer;">
+          <input type="checkbox" id="chk-no-mostrar-tutorial" checked> No mostrar automáticamente al iniciar
+        </label>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn-secondary-action" id="btn-prev-tutorial" disabled><i class="fa-solid fa-arrow-left"></i>
+            Anterior</button>
+          <button class="btn-primary-action" id="btn-next-tutorial">Siguiente <i
+              class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BANNER TOAST DE PRIMER USO (MSJ_29) ================= -->
+  <aside class="toast-welcome-banner hidden" id="toast-welcome-banner" role="alert">
+    <div class="toast-welcome-header">
+      <i class="fa-solid fa-graduation-cap"></i>
+      <h4 class="toast-welcome-title">¿Primera vez en CNC Basic?</h4>
+    </div>
+    <p class="toast-welcome-body">Parece ser tu primera vez en la estación CNC educativa. ¿Deseas iniciar una guía
+      rápida interactiva para aprender a conectar y operar la máquina? (MSJ_29)</p>
+    <div class="toast-welcome-actions">
+      <button class="btn-toast-dismiss" id="btn-dismiss-toast">Más tarde</button>
+      <button class="btn-toast-start" id="btn-start-tutorial-toast">Iniciar Tutorial</button>
+    </div>
+  </aside>
+
+  <!-- Hidden File Input for loading G-Code files -->
+  <input type="file" id="file-input-gcode" accept=".nc,.gcode,.gc,.ngc,.tap,.cnc,.g,.txt" class="hidden">
+
+  <!-- Core JavaScript modules & IPC Bridge -->
+  <script src="qwebchannel.js"></script>
+  <script src="visualizer.js"></script>
+  <script src="app.js"></script>
+<aside role="note" style="position:fixed;right:12px;bottom:12px;z-index:9999;max-width:calc(100vw - 24px);background:#162a42;color:#fff;padding:8px 12px;border-radius:8px;font:14px system-ui;">Simulador virtual · <a style="color:#a7edff" href="../../">Ver demos</a></aside></body>
+
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESP32 y Mosquitto</title>
+  <link rel="stylesheet" href="../site.css">
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+<main>
+  <header>
+    <a href="../">Demos</a>
+    <h1>ESP32 y Mosquitto</h1>
+    <p>Simula la publicación de lecturas y filtra lo que recibe el suscriptor.</p>
+  </header>
+  <section class="card">
+    <div class="actions">
+      <div><label for="topic">Suscripción MQTT</label><select id="topic"><option>casa/#</option><option>casa/temperatura</option><option>casa/humedad</option></select></div>
+      <button id="publish" type="button">Publicar lecturas</button>
+      <button id="clear" class="secondary" type="button">Limpiar</button>
+    </div>
+    <pre id="output" role="log" aria-label="Mensajes recibidos">Esperando lecturas…</pre>
+    <p><a href="https://github.com/sdk334/Mosquitto---MQTT">Código y montaje físico</a></p>
+  </section>
+</main>
+</body>
+</html>
